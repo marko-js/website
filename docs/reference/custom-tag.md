@@ -43,6 +43,31 @@ or when using the [`<define>` tag](./core-tag.md#define)
 > <${camelCaseTag} />
 > ```
 
+### Re-exporting Templates
+
+A `.marko` file can re-export several templates by name. This lets the compiler follow each import to its template and include the browser code it needs.
+
+```marko
+/* sales-views.marko */
+export { default as SalesChart } from "./sales-chart.marko"
+export { default as SalesTable } from "./sales-table.marko"
+```
+
+A [dynamic tag](./language.md#dynamic-tags) can switch between the imported views while passing the same data to both.
+
+```marko
+/* sales-report.marko */
+import { SalesChart, SalesTable } from "./sales-views.marko"
+
+<let/showTable=false/>
+<button onClick() { showTable = !showTable }>
+  Show ${showTable ? "chart" : "table"}
+</button>
+<${showTable ? SalesTable : SalesChart} sales=input.sales/>
+```
+
+[Grouping folders](#grouping-folders) organize tags that Marko discovers by name without an import.
+
 ## Relative Custom Tags
 
 If Marko did not resolve a [local variable tag name](#local-variable-custom-tags) it checks the file system. From the current file, it looks recursively upward for:
