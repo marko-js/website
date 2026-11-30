@@ -5,18 +5,18 @@
 > - Navigations update the live page instead of loading a new document
 > - Client state, focus and handlers survive, and the server sends only what changed
 > - Enabled per application with the `patches` option
-> - Experimental, coming soon
+> - Experimental
 
 A server-rendered page usually starts over on every navigation: the browser discards the document, and with it every `<let>`, focused field and scroll position, then parses and resumes a new one. Persisted pages, built on the patch protocol, keep the document. When a link or form targets another route of the same application, the server renders that route as a **patch**, a stream of updates the live page applies to what it already shows. Structure that is new to the page is created from shells the response carries, values that changed are written in place, and everything else keeps the state it had.
 
 No HTML is compared on either side. The compiler knows every spot where a server value can end up, so a patch writes values straight to those spots, and elements unrelated to server data are left alone.
 
 > [!CAUTION]
-> The patch protocol is experimental and not available to try yet. The option, the response format and the client runtime may change in any release, including patch releases. See [Coming Soon](../newsletter/august-2026.md#coming-soon) in the August newsletter and the [September update](../newsletter/september-2026.md) for progress so far.
+> Persisted pages are experimental. The `patches` option, the patch format and the client runtime may change in a minor release.
 
 ## Enabling
 
-Pass `patches` to the [Vite plugin](../marko-run/vite-plugin.md):
+In Marko Run, pass `patches` to the [Vite plugin](../marko-run/vite-plugin.md#patches):
 
 ```ts
 import { defineConfig } from "vite";
@@ -27,20 +27,67 @@ export default defineConfig({
 });
 ```
 
-The option compiles every template to answer navigations with patches and installs the client router on each page. Each build answers only its own pages, so a page loaded from an earlier deploy navigates with full document loads until it reloads.
+The option compiles every template to answer navigations with patches and installs the client router on each page. It needs a Marko release with patch support.
+
+Each build answers only the pages it rendered. After a deploy, a page loaded from the earlier build loads its next navigation as a document, and a form it submits is sent again by the browser.
+
+### Without Marko Run
+
+An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
+
+- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type and caching.
+- In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response.
+
+A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
+
+```js
+import {
+  PatchRequestKind,
+  patchRequestKind,
+  patchResponseHeaders,
+} from "@marko/vite/patch";
+import ProductList from "./product-list.marko";
+
+export function handler(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const input = { sort: url.searchParams.get("sort") || "price" };
+
+  if (url.pathname === "/products") {
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    ProductList.render(input).pipe(res);
+  } else if (url.pathname === "/products!") {
+    const kind = patchRequestKind(req.headers);
+    const stale = kind === PatchRequestKind.Stale;
+    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, req.headers));
+    if (stale) res.end();
+    else ProductList.patch(input, req.headers).pipe(res);
+  }
+}
+```
+
+A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
 
 ## Navigations
 
-The router handles a click on a link to another route of the application, and the submission of a `GET` or `POST` form to one. It leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
+Marko Run's router handles a click on a link to another route of the application, and the submission of a `GET` or `POST` form to one. It leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
 
-A handled navigation requests the route with the same URL, method and body the browser would send, then applies the response as it streams:
+A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- A repeated submission of the same form while the first is in flight is not sent again.
+- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, until the page of a `POST` arrives.
+- The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
+- A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
+- A `204` or `205` response leaves the page as it is.
 
-Whenever a response cannot apply as a patch (a response that is not a patch, a network failure, or a build the page does not match), the router loads the URL as a document instead, so a navigation always ends on the page the server rendered. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
+A link or form is expected to reach a page or a redirect. Any other response from a [handler](../marko-run/file-based-routing.md#handler), such as a download, JSON or HTML the handler writes itself, is discarded and the router loads the URL as a document, so a `POST` form is followed by a `GET`. Such links and forms take `rel="external"`.
+
+Whenever a response cannot apply as a patch (a response that is not a patch, a link whose request fails, or a build the page does not match), the router loads the URL as a document instead. A `POST` whose request fails is never sent again, and the page stays as it is. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
+
+## Caching
+
+A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one and the request names shells the page already holds, the patch also varies on the `x-marko-patch` request header, since its body depends on them.
 
 ## Shared Layouts
 
@@ -107,16 +154,79 @@ Markup inserted by a navigation is created by the client, so an inline `<html-sc
 
 ## Content Security Policy
 
-The client evaluates each part of a patch as JavaScript. A page served with a [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) needs `'unsafe-eval'` in its `script-src` for its navigations to patch. Without it, each navigation loads the document.
+Each part of a patch runs as a script carrying the [`$global.cspNonce`](../reference/template.md#globalcspnonce) the document was rendered with, as the scripts that resume the page do. A page whose `script-src` allows that nonce navigates with patches. Under a policy that blocks those scripts, each navigation loads the document.
 
 ## Supported Pages
 
-Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md). Templates rendered some other way, such as a template embedded inside another document, answer every navigation with a document.
+Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md), and to the pages a `@marko/vite` server answers with `template.patch`.
 
 Templates must use the [Tags API](./class-vs-tags-api.md).
 
 ## Page Size
 
-Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. Its HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
+Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. This cost is fixed and does not grow with the number of templates. A page's HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
 
-A patch is always smaller than the document it replaces: values the page already renders from its own state are left out, and shells the page has already received are not sent again.
+A patch carries the values that changed and the shells of content new to the page. It leaves out values the page already renders from its own state, and shells the page has already received.
+
+## Limitations
+
+The following cases behave differently from a document load or a client render.
+
+### Constant Identity
+
+When a patch creates part of a page, such as an `<if>` branch or a loop row, the template constants it sets up there (a `<const>` object or array or a member of one, a `<define>`) are new copies rather than the page's own. Code comparing them by identity sees different values:
+
+```marko
+<const/sizes=[{ code: "s" }, { code: "m" }, { code: "l" }]/>
+<if=input.sizing>
+  <let/size=sizes[input.start]/>
+  <button onClick() { size = sizes[(sizes.indexOf(size) + 1) % 3] }>
+    Next size
+  </button>
+  <span>${size.code}</span>
+</if>
+```
+
+If a patch creates the `<if>` with a `start` of `0`, `sizes.indexOf(size)` is `-1`, so the button shows `s` again instead of `m`. Comparing by a key, as in `sizes.findIndex((s) => s.code === size.code)`, finds the item either way. The same holds where a patch changes a constant without creating anything: with `<const/view=(input.wide ? Wide : Narrow)/>` choosing between two `<define>` tags, `view === Wide` is false after a patch switches it back to `Wide`. A document load and a client render keep identity.
+
+### Caught Errors
+
+Once a [`<try>`](../reference/core-tag.md#try) shows its `@catch`, a navigation that would render its body again loads the URL as a document. A rejection the server catches for a promise the page itself settles, where the page does not show that `@catch`, also loads the document.
+
+### Stylesheets
+
+CSS that a page loaded stays applied after navigating away from it. Scoping a page's styles to its own markup keeps them off the pages that follow.
+
+### Created Nonces
+
+An `<html-style>` or `<html-script>` that a patch creates has no `nonce`, so a nonce-based Content Security Policy blocks it. Marko's client rendering behaves the same way.
+
+### Pending Awaits
+
+When a patch gives an [`<await>`](../reference/core-tag.md#await) with no `@placeholder` a promise that has already resolved, while another `<await>` in the same patch is still pending, the first one's content can be removed and put back a moment later. A client render updates it in place.
+
+### Deep Nesting
+
+The server's patch render overflows its stack at about 800 nested levels of tags, where a document of the same depth renders.
+
+### Repeated Effects
+
+An effect that reads a value the server builds, such as an object, a function over input or the whole `$global`, runs again when the page navigates to the same URL with the same input.
+
+### Dropped Globals
+
+A `$global` key that a later page stops serializing keeps its old value on the page, and code reading it does not run again. A sign-out page that stops serializing `user`, for example, leaves the previous user's value on the page, where a document load drops it.
+
+### Root Layouts
+
+A navigation that changes which template renders the page's `<html>`, such as an `<if>` and `<else>` choosing between two layouts that each render `<html>`, loads the URL as a document. In Marko Run, a single root [`+layout.marko`](../marko-run/file-based-routing.md#layoutmarko) that renders `<html>`, `<head>` and `<body>` for every route, with the layouts of route groups nested inside it, keeps navigations between those routes patched.
+
+### Patch URLs
+
+A page's patch URL extends the page's path, so a rule written for exactly that path misses it. A CDN, proxy or firewall rule for `/admin/*`, and a cookie with `Path=/admin`, cover `/admin/users!`, while a rule for exactly `/admin` misses `/admin!`. A rule matching `/admin*` or `^/admin(!|/.*)?$` covers the whole section, and a cookie the section's top page reads takes a path above it (`Path=/`). Marko Run's own middleware runs for every patch, since it routes by the page's path. With the static adapter, the patch of `/admin` is `/admin.js`, which `/admin*` matches too.
+
+A URL ending in `!` is a patch URL: `/blog/launch!` is the patch of `/blog/launch`, so a dynamic route never receives a value ending in `!`. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
+
+### Older Browsers
+
+In browsers older than Chrome 112, Firefox 111 and Safari 16.4, a form the router submits leaves out the `name` and `value` of the button that submitted it, so a form with several submit buttons cannot tell them apart there.

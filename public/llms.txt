@@ -79,7 +79,7 @@ const files = JSON.parse(zlib.gunzipSync(Buffer.from(hash, "base64url").subarray
 - [Nested Reactivity](/docs/explanation/nested-reactivity.md): Nested reactive data
 - [Immutable State](/docs/explanation/immutable-state.md): Immutability in reactivity
 - [Serializable State](/docs/explanation/serializable-state.md): State serialization
-- [Patch Protocol](/docs/explanation/patch-protocol.md): Server-driven patches for persisted pages (coming soon)
+- [Patch Protocol](/docs/explanation/patch-protocol.md): Server-driven patches for persisted pages (experimental)
 - [Let vs Const](/docs/explanation/let-vs-const.md): Reactive declarations
 - [Optimizing Performance](/docs/explanation/optimizing-performance.md): Performance optimization
 
