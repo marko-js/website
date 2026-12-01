@@ -78,7 +78,7 @@ A handled navigation requests the page's patch, at its path with a final `!` (`/
 - `$global` follows the new page. A key it no longer serializes is cleared, as a document load would leave it out, and code reading it runs again: a sign-out page that stops serializing `user` leaves no user on the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`. Once a `POST`, or a navigation that redirects such as a sign-out, is answered, every entry is requested again.
+- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`, unless a form has posted since (a sign-out, say). After a `POST`, every entry is requested again.
 - Back from the page a form posted to its own URL shows the page the form was on.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
