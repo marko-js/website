@@ -54,26 +54,15 @@ markoModules.require = (id) => {
   );
 };
 
-markoModules.readPackage = (dir, fileSystem) => {
-  const file = `${dir === "/" ? "" : dir}/package.json`;
-  let pkg;
-  try {
-    pkg = JSON.parse(fileSystem.readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-
-  if (
-    pkg &&
-    (pkg.name ||
-      pkg.version ||
-      pkg.dependencies ||
-      pkg.devDependencies ||
-      pkg.peerDependencies)
-  ) {
-    pkg.__dirname = dir;
-    return pkg;
-  }
-
-  return null;
+// The compiler treats a throw as no package. One that only marks a module type
+// (eg `{"type":"module"}`) is skipped, as it is in Node.
+markoModules.readPackage = (dir, fs) => {
+  const pkg = JSON.parse(fs.readFileSync(`${dir}/package.json`));
+  return pkg.name ||
+    pkg.version ||
+    pkg.dependencies ||
+    pkg.devDependencies ||
+    pkg.peerDependencies
+    ? { ...pkg, __dirname: dir }
+    : null;
 };

@@ -19,10 +19,8 @@ declare module "@marko/compiler/modules" {
       | null
       | ((
           dir: string,
-          fileSystem: {
-            readFileSync(file: string, encoding: "utf8"): string;
-          },
-        ) => { __dirname: string; [key: string]: unknown } | null);
+          fs: { readFileSync(file: string): string },
+        ) => { __dirname: string } | null);
   };
   export default modules;
 }
