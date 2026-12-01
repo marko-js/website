@@ -69,21 +69,22 @@ A request from a page of another build is answered with a `412`, and that page's
 
 ## Navigations
 
-Marko Run's router handles a click on a link to another route of the application, and the submission of a `GET` or `POST` form to one. It leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
+Marko Run's router handles a click on a link to another page of the application, and the submission of a `GET` or `POST` form to one. A link or form to a route with no page, such as a handler that serves a download or signs the user out, is the browser's. The router also leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
 
-A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
+A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`. A form whose body the router can't send as the browser would, one with `enctype="text/plain"` or one holding a file outside a `multipart/form-data` `POST`, is the browser's to submit.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, until the page of a `POST` arrives.
+- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, until the page of a `POST` arrives. A page whose route sends `cache-control: no-store` is requested again.
+- Back from the page a form posted to its own URL shows the page the form was on.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
 - A `204` or `205` response leaves the page as it is.
 
-A link or form is expected to reach a page or a redirect. Any other response from a [handler](../marko-run/file-based-routing.md#handler), such as a download, JSON or HTML the handler writes itself, is discarded and the router loads the URL as a document, so a `POST` form is followed by a `GET`. Such links and forms take `rel="external"`.
+A page's [handler](../marko-run/file-based-routing.md#handler) is expected to answer a link or form with the page or a redirect. Only a response typed as JavaScript applies as a patch: any other answer, such as JSON or HTML the handler writes itself, loads the URL as a document instead, so a `POST` form is followed by a `GET`. Such links and forms take `rel="external"`.
 
-Whenever a response cannot apply as a patch (a response that is not a patch, a link whose request fails, or a build the page does not match), the router loads the URL as a document instead. A `POST` whose request fails is never sent again, and the page stays as it is. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
+Whenever a response cannot apply as a patch (a response that is not a patch, a link whose request fails, or a build the page does not match), the router loads the URL as a document instead. A `POST` that redirected loads the page it redirected to, without posting again, while one answered with its page in place loads the form's URL (see [Lost Form Results](#lost-form-results)). A `POST` whose request fails is never sent again, and the page stays as it is. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
 
 ## Caching
 
@@ -139,7 +140,7 @@ With the drawer open, following the link to `/about` replaces the page inside `<
 
 ## Client State
 
-State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. Fields behave as in a new document that keeps what the user typed: an uncontrolled field the user has not changed shows each default the new page renders, as the page streams, while a field the user or a script changed keeps its value and a field bound to state keeps the state. A submitted form's uncontrolled fields start over as its new page arrives, unless the user typed in the form meanwhile. Consider a search page:
+State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. Fields behave as in a new document that keeps what the user typed: an uncontrolled field the user has not changed shows each default the new page renders, as the page streams, while a field the user or a script changed keeps its value and a field bound to state keeps the state. A submitted form's uncontrolled fields start over as its new page arrives, unless the user typed in the form meanwhile; how a submitted form resets may change in a later release. Consider a search page:
 
 ```marko
 <form method="get">
@@ -174,7 +175,7 @@ Templates must use the [Tags API](./class-vs-tags-api.md).
 
 ## Page Size
 
-Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. This cost is fixed and does not grow with the number of templates. A page's HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
+Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. The router holds a table of the application's page routes, about 80 B minified (about 10 B with brotli) for each page, so every visitor can read the paths of all its pages. A patch build also keeps the client code of every `<let>`, as if something assigned it, and of every `@catch` and `@placeholder`, so a client render or a patch can show them. A page's HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
 
 A patch carries the values that changed and the shells of content new to the page. It leaves out values the page already renders from its own state, and shells the page has already received.
 
@@ -211,13 +212,9 @@ CSS that a page loaded stays applied after navigating away from it. Scoping a pa
 
 An `<html-style>` or `<html-script>` that a patch creates has no `nonce`, so a nonce-based Content Security Policy blocks it. Marko's client rendering behaves the same way.
 
-### Pending Awaits
-
-When a patch gives an [`<await>`](../reference/core-tag.md#await) with no `@placeholder` a promise that has already resolved, while another `<await>` in the same patch is still pending, the first one's content can be removed and put back a moment later. A client render updates it in place.
-
 ### Deep Nesting
 
-A navigation to a page whose tags nest more than about 500 levels deep loads it as a document: Chromium and Firefox stop parsing a patch at about 510 levels. Past about 680 levels, rendering the patch overflows the server's stack. In a patch build the document itself overflows past about 815 levels, where a build without patches renders about 1,700.
+Patches stop at a lower depth than documents. The server renders a patch up to about 678 levels of nested tags, and Chromium and Firefox parse one up to about 510 levels, so a navigation to a page nested deeper than that loads it as a document. With `patches` on, the server renders the page itself up to about 815 levels, where a build without patches reaches about 1,736.
 
 ### Repeated Effects
 
@@ -235,7 +232,21 @@ A navigation that changes which template renders the page's `<html>`, such as an
 
 A page's patch URL extends the page's path, so a rule written for exactly that path misses it. A CDN, proxy or firewall rule for `/admin/*`, and a cookie with `Path=/admin`, cover `/admin/users!`, while a rule for exactly `/admin` misses `/admin!`. A rule matching `/admin*` or `^/admin(!|/.*)?$` covers the whole section, and a cookie the section's top page reads takes a path above it (`Path=/`). Marko Run's own middleware runs for every patch, since it routes by the page's path. With the static adapter, the patch of `/admin` is `/admin.js`, which `/admin*` matches too.
 
-A URL ending in `!` is a patch URL: `/blog/launch!` is the patch of `/blog/launch`, so a dynamic route never receives a value ending in `!`. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
+Marko Run's server answers a URL ending in `!` with a patch only for the router's request, which carries an `x-marko-patch` header: `/blog/launch!` is then the patch of `/blog/launch`, while a browser loading `/blog/launch!` itself gets the page at that path. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
+
+### Lost Form Results
+
+When a `POST`'s patch cannot apply, for example under a Content Security Policy that blocks its scripts, after a caught `<try>`, past the nesting limit or across a root layout switch, the router loads a document instead. A `POST` that redirected loads the page it redirected to. A `POST` answered with its page in place, such as a form showing its validation errors, loads the form's URL, and the page that `POST` rendered is lost, since loading it again would post again. Answering a `POST` with a redirect to its result keeps the result in every case.
+
+### Browser Behaviors
+
+A patched navigation keeps the document, so these follow the first document load rather than each page:
+
+- Assistive technology announces no new page, as it does for a document load.
+- `document.referrer` keeps the first document's referrer.
+- A `Refresh` response header is not followed.
+- A link's `ping` is not sent.
+- A `<base target>` does not apply to links and forms, which patch in place.
 
 ### Older Browsers
 
