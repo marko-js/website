@@ -39,14 +39,9 @@ function tryResolve(id: string, from = rootDir) {
 }
 
 (globalThis as any).process = {
-  browser: true,
-  env: {
-    NODE_ENV: "production",
-  },
+  env: {},
   versions: {},
-  cwd() {
-    return rootDir;
-  },
+  cwd: () => rootDir,
 };
 
 markoModules.cwd = rootDir;
@@ -68,10 +63,6 @@ markoModules.require = (id) => {
 markoModules.readPackage = (dir, fs) => {
   const pkg = JSON.parse(fs.readFileSync(`${dir}/package.json`));
   const isPackageRoot =
-    pkg.name ||
-    pkg.version ||
-    pkg.dependencies ||
-    pkg.devDependencies ||
-    pkg.peerDependencies;
+    pkg.name || pkg.dependencies || pkg.devDependencies || pkg.peerDependencies;
   return isPackageRoot ? { ...pkg, __dirname: dir } : null;
 };
