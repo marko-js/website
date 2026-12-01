@@ -75,7 +75,7 @@ Marko Run's router handles a click on a link to another page of the application,
 A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
-- A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
+- A link or form whose answer redirects within the application applies the page it redirects to as a patch, scrolled to the fragment the redirect names, and records one history entry at the final URL. A redirect to another origin loads as a document. A `307` or `308` keeps the form's method and body, which the router's request follows itself, so it loses the fragment it names.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
 - Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`, unless a form has posted since (a sign-out, say). After a `POST`, every entry is requested again.
 - Back from the page a form posted to its own URL shows the page the form was on.
