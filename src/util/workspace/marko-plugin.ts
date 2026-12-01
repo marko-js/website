@@ -37,13 +37,14 @@ function resolveRuntimeModule(id: string, importer?: string) {
   if (withExtension in runtimeFiles) return withExtension;
 }
 
-// The compiler reads `process.env`, and the `path` shim's `resolve` calls
-// `process.cwd()`.
+// The compiler reads `process.env` and `process.versions.pnp`, and the `path`
+// shim's `resolve` calls `process.cwd()`.
 (globalThis as any).process = {
   browser: true,
   env: {
     NODE_ENV: "production",
   },
+  versions: {},
   cwd() {
     return rootDir;
   },

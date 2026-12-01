@@ -1,10 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as compiler from "@marko/compiler";
 import * as translator from "marko/translator";
 import markoModules from "@marko/compiler/modules";
 
 import { FileSystem, rootDir } from "./fs";
 import { setResolveFileSystem } from "./modules-shim";
+
+// Hoisted above the imports: as in the client build, `@marko/compiler/modules`
+// then starts with every hook null, so one the shim does not set fails here.
+vi.hoisted(() => {
+  process.env.BUNDLE = "true";
+});
+
+// Importing the plugin replaces `process` with the playground's shim. Vitest
+// needs the real one, so the shim is only in place while a test compiles.
+const nodeProcess = globalThis.process;
+await import("./marko-plugin");
+const playgroundProcess = globalThis.process;
+globalThis.process = nodeProcess;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function libraryWorkspace() {
   return new FileSystem({
@@ -39,6 +56,7 @@ describe("modules-shim", () => {
     const fs = libraryWorkspace();
     setResolveFileSystem(fs);
     compiler.taglib.clearCaches();
+    vi.stubGlobal("process", playgroundProcess);
     const { code } = compiler.compileSync(
       fs.files[`${rootDir}index.marko`],
       `${rootDir}index.marko`,

@@ -54,33 +54,26 @@ markoModules.require = (id) => {
   );
 };
 
-markoModules.getRootPackage = (dirname) => {
-  if (!currentFS) return undefined;
-  let dir = dirname;
-  while (true) {
-    const packagePath = dir === "/" ? "/package.json" : `${dir}/package.json`;
-    if (packagePath in currentFS.files) {
-      let pkg;
-      try {
-        pkg = JSON.parse(currentFS.files[packagePath]);
-      } catch {
-        pkg = undefined;
-      }
-
-      if (
-        pkg &&
-        (pkg.name ||
-          pkg.version ||
-          pkg.dependencies ||
-          pkg.devDependencies ||
-          pkg.peerDependencies)
-      ) {
-        pkg.__dirname = dir;
-        return pkg;
-      }
-    }
-
-    if (dir === "/") return undefined;
-    dir = dir.slice(0, dir.lastIndexOf("/")) || "/";
+markoModules.readPackage = (dir, fileSystem) => {
+  const file = `${dir === "/" ? "" : dir}/package.json`;
+  let pkg;
+  try {
+    pkg = JSON.parse(fileSystem.readFileSync(file, "utf8"));
+  } catch {
+    return null;
   }
+
+  if (
+    pkg &&
+    (pkg.name ||
+      pkg.version ||
+      pkg.dependencies ||
+      pkg.devDependencies ||
+      pkg.peerDependencies)
+  ) {
+    pkg.__dirname = dir;
+    return pkg;
+  }
+
+  return null;
 };
