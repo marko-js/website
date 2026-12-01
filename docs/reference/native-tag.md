@@ -534,7 +534,7 @@ Without `openChange=`, `open=` applies only on the render that creates the eleme
 
 #### Form Reset
 
-Resetting a form, through a `<button type="reset">` or [`form.reset()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/reset), returns each controlled form element to the value it was first rendered with. Later updates to the bound state change the element without changing that default. Marko calls the change handler of every element the reset changed, passing the restored value, so the bound state follows the element back.
+Resetting a form, through a `<button type="reset">` or [`form.reset()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/reset), returns each controlled form element to the value it was first rendered with. Later updates to the bound state change the element without changing that default. A navigation the [patch protocol](../explanation/patch-protocol.md) applies writes the defaults its new page renders, which an uncontrolled field the user has not changed shows, while controlled elements keep their state. In the form a navigation submits, which [starts over](../explanation/patch-protocol.md#forms) as its page arrives, a controlled element also shows the value the new page renders for it, its bound state takes that value, and a later reset returns it there. Marko calls the change handler of every element the reset changed, passing the restored value, so the bound state follows the element back.
 
 ```marko
 <let/tracking="1Z999AA10">

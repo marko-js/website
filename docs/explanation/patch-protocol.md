@@ -36,7 +36,7 @@ Each build answers only the pages it rendered. After a deploy, a page loaded fro
 An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
 
 - On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own.
-- In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
+- In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. For a form's submission, pass the form as `patch($global, signal, undefined, form)` and reset the form in `onCommit`: the response then also writes the value its new page renders for each field bound to state, which the form's fields show as it arrives. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
 
 A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
 
@@ -141,7 +141,7 @@ With the drawer open, following the link to `/about` replaces the page inside `<
 
 ## Client State
 
-State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. Fields behave as in a new document that keeps what the user typed: an uncontrolled field the user has not changed shows each default the new page renders, as the page streams, while a field the user or a script changed keeps its value and a field bound to state keeps the state. A submitted form's uncontrolled fields start over as its new page arrives, unless the user typed in the form meanwhile; how a submitted form resets may change in a later release. Consider a search page:
+State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. Fields behave as in a new document that keeps what the user typed: an uncontrolled field the user has not changed shows each default the new page renders, as the page streams, while a field the user or a script changed keeps its value and a field bound to state keeps the state. The form a navigation submitted is the exception, as [Forms](#forms) describes: it starts over as a fresh load of its new page would show it. Consider a search page:
 
 ```marko
 <form method="get">
@@ -156,7 +156,31 @@ State belongs to the page, as it does in client rendering. A component rendered 
 </if>
 ```
 
-Submitting the form patches the results in, while the open filter panel stays open and the search field shows the query the new page rendered. The field's `value=` is its default, which the field shows while the user has not changed it. A field with a [`valueChange=`](./controllable-components.md) handler, or bound with `value:=`, keeps the state it is bound to.
+Submitting the form patches the results in, while the open filter panel stays open and the search field shows the query the new page rendered. The field's `value=` is its default, which the field shows while the user has not changed it. A field with a [`valueChange=`](./controllable-components.md) handler, or bound with `value:=`, keeps the state it is bound to across a link; in the form a navigation submits, its state takes the value the new page renders for it.
+
+## Forms
+
+A form written for the browser works as it is: `method="get"` or `method="post"`, named fields, and a handler that answers as it would without JavaScript. The router sends the submission as the browser would and applies the answer as a patch.
+
+- After a successful change, redirect with `303` to the page to show, the same page (`ctx.back()`) or the new item's. Its patch renders the fresh form: an empty message box, or the record as it was saved. A reload doesn't post again.
+- After a refused submission, render the form again with the submitted values and the errors. Either answer the `POST` with the page and a `422` (or `400`) status, or redirect back with `303` and render the values and errors the handler kept in the session.
+- After a change that shows nothing new, answer `204`, and the page stays as it is, fields included. A `205` does the same.
+
+Read flash messages, errors and the old input from data each render reads again: the page's input or `$global`. A `<let>` seeded from them once keeps its value across a navigation, so it would never show the next error. The state a field is bound to can start from them, as in this form, whose app serializes its session's flash as `$global.flash`, listing `flash` in `serializedGlobals` on every page so that a page with none clears it (see [Serialized Globals](#serialized-globals)):
+
+```marko
+<let/title=$global.flash?.values?.title ?? input.post.title>
+
+<form method="post">
+  <input name="title" value:=title>
+  <if=$global.flash?.errors?.title>
+    <p>${$global.flash.errors.title}</p>
+  </if>
+  <button>Save</button>
+</form>
+```
+
+As the answer arrives, the submitted form starts over as a fresh load of the new page would show it: each field shows what the new page renders for it, and a field bound to state hands that value to its state. Above, the title shows the record as it was saved, or the refused input. A field whose markup streams in later follows when it arrives. The form starts over only if the user hasn't typed in it since submitting, and anything typed after the new page appears is kept. Other forms keep what was typed, and the state their fields are bound to keeps its value.
 
 ## Scripts and Effects
 
