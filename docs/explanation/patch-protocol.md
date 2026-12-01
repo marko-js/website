@@ -35,8 +35,8 @@ Each build answers only the pages it rendered. After a deploy, a page loaded fro
 
 An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
 
-- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type and caching.
-- In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. A router hands `apply` only a response typed as JavaScript, as Marko Run's does: any other answer from the application, such as a file a user uploaded, loads as a document.
+- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives a request without the `x-marko-patch` header no kind. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own.
+- In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
 
 A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
 
@@ -51,24 +51,22 @@ import ProductList from "./product-list.marko";
 export function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const input = { sort: url.searchParams.get("sort") || "price" };
+  // Only a navigation's request, carrying `x-marko-patch`, has a kind.
+  const kind = url.pathname === "/products!" && patchRequestKind(req.headers);
 
   if (url.pathname === "/products") {
     res.setHeader("content-type", "text/html; charset=utf-8");
     ProductList.render(input).pipe(res);
-  } else if (url.pathname === "/products!" && req.headers["x-marko-patch"]) {
-    const kind = patchRequestKind(req.headers);
+  } else if (kind) {
     const stale = kind === PatchRequestKind.Stale;
-    res.writeHead(stale ? 412 : 200, {
-      ...patchResponseHeaders(kind, req.headers),
-      "cross-origin-resource-policy": "same-origin",
-    });
+    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, req.headers));
     if (stale) res.end();
     else ProductList.patch(input, req.headers).pipe(res);
   }
 }
 ```
 
-The handler answers a patch only to a request carrying the `x-marko-patch` header that `patch()` provides, which another site's `<script src>` can't send, and `Cross-Origin-Resource-Policy` keeps other sites from loading it. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
+The handler answers a patch only to a request carrying the `x-marko-patch` header that `patch()` provides, which another site's `<script src>` can't send, and the `Cross-Origin-Resource-Policy` that `patchResponseHeaders` adds keeps other sites from loading it. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
 
 ## Navigations
 
@@ -77,6 +75,7 @@ Marko Run's router handles a click on a link to another page of the application,
 A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`. A form whose body the router can't send as the browser would, one with `enctype="text/plain"` or one holding a file outside a `multipart/form-data` `POST`, is the browser's to submit.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
+- `$global` follows the new page. A key it no longer serializes is cleared, as a document load would leave it out, and code reading it runs again: a sign-out page that stops serializing `user` leaves no user on the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
 - Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, until the page of a `POST` arrives. A page whose route sends `cache-control: no-store` is requested again.
@@ -91,7 +90,7 @@ Whenever a response cannot apply as a patch (a response that is not a patch, a l
 
 ## Caching
 
-A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one and the request names shells the page already holds, the patch also varies on the `x-marko-patch` request header, since its body depends on them.
+A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one, the patch also varies on the `x-marko-patch` request header, since its body depends on the page's build and the shells the page already holds.
 
 ## Shared Layouts
 
@@ -168,7 +167,7 @@ Markup inserted by a navigation is created by the client, so an inline `<html-sc
 
 ## Content Security Policy
 
-Each part of a patch runs as a script carrying the [`$global.cspNonce`](../reference/template.md#globalcspnonce) the document was rendered with, as the scripts that resume the page do. A page whose `script-src` allows that nonce navigates with patches. Under a policy that blocks those scripts, each navigation loads the document.
+Each part of a patch runs as a script carrying the [`$global.cspNonce`](../reference/template.md#globalcspnonce) the document was rendered with, as the scripts that resume the page do. An `<html-style>` or `<html-script>` that a patch creates carries the same nonce, as in a client render. A page whose `script-src` allows that nonce navigates with patches. Under a policy that blocks those scripts, each navigation loads the document.
 
 ## Supported Pages
 
@@ -211,10 +210,6 @@ Once a [`<try>`](../reference/core-tag.md#try) shows its `@catch`, a navigation 
 
 CSS that a page loaded stays applied after navigating away from it. Scoping a page's styles to its own markup keeps them off the pages that follow.
 
-### Created Nonces
-
-An `<html-style>` or `<html-script>` that a patch creates has no `nonce`, so a nonce-based Content Security Policy blocks it. Marko's client rendering behaves the same way.
-
 ### Deep Nesting
 
 Patches stop at a lower depth than documents. The server renders a patch up to about 678 levels of nested tags, and Chromium and Firefox parse one up to about 510 levels, so a navigation to a page nested deeper than that loads it as a document. With `patches` on, the server renders the page itself up to about 815 levels, where a build without patches reaches about 1,736.
@@ -222,10 +217,6 @@ Patches stop at a lower depth than documents. The server renders a patch up to a
 ### Repeated Effects
 
 An effect that reads a value the server builds, such as an object, a function over input or the whole `$global`, runs again when the page navigates to the same URL with the same input.
-
-### Dropped Globals
-
-A `$global` key that a later page stops serializing keeps its old value on the page, and code reading it does not run again. A sign-out page that stops serializing `user`, for example, leaves the previous user's value on the page, where a document load drops it.
 
 ### Root Layouts
 
@@ -235,7 +226,7 @@ A navigation that changes which template renders the page's `<html>`, such as an
 
 A page's patch URL extends the page's path, so a rule written for exactly that path misses it. A CDN, proxy or firewall rule for `/admin/*`, and a cookie with `Path=/admin`, cover `/admin/users!`, while a rule for exactly `/admin` misses `/admin!`. A rule matching `/admin*` or `^/admin(!|/.*)?$` covers the whole section, and a cookie the section's top page reads takes a path above it (`Path=/`). Marko Run's own middleware runs for every patch, since it routes by the page's path. With the static adapter, the patch of `/admin` is `/admin.js`, which `/admin*` matches too.
 
-Marko Run's server answers a URL ending in `!` with a patch only for the router's request, which carries an `x-marko-patch` header: `/blog/launch!` is then the patch of `/blog/launch`, while a browser loading `/blog/launch!` itself gets the page at that path. A static build's crawler requests patches without that header, so with the static adapter every URL ending in `!` is a patch URL and no crawled page's value ends in `!`. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
+Marko Run's server answers a URL ending in `!` with a patch only for the router's request, which carries an `x-marko-patch` header: `/blog/launch!` is then the patch of `/blog/launch`, while a browser loading `/blog/launch!` itself gets the page at that path. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
 
 ### Lost Form Results
 
