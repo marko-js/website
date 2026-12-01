@@ -38,6 +38,17 @@ function tryResolve(id: string, from = rootDir) {
   }
 }
 
+(globalThis as any).process = {
+  browser: true,
+  env: {
+    NODE_ENV: "production",
+  },
+  versions: {},
+  cwd() {
+    return rootDir;
+  },
+};
+
 markoModules.cwd = rootDir;
 markoModules.root = rootDir;
 markoModules.tryResolve = tryResolve;
@@ -54,15 +65,13 @@ markoModules.require = (id) => {
   );
 };
 
-// The compiler treats a throw as no package. One that only marks a module type
-// (eg `{"type":"module"}`) is skipped, as it is in Node.
 markoModules.readPackage = (dir, fs) => {
   const pkg = JSON.parse(fs.readFileSync(`${dir}/package.json`));
-  return pkg.name ||
+  const isPackageRoot =
+    pkg.name ||
     pkg.version ||
     pkg.dependencies ||
     pkg.devDependencies ||
-    pkg.peerDependencies
-    ? { ...pkg, __dirname: dir }
-    : null;
+    pkg.peerDependencies;
+  return isPackageRoot ? { ...pkg, __dirname: dir } : null;
 };

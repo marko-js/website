@@ -5,11 +5,8 @@ import markoModules from "@marko/compiler/modules";
 
 import { FileSystem, rootDir } from "./fs";
 import { setResolveFileSystem } from "./modules-shim";
-import "./marko-plugin"; // Installs the playground's `process`.
 
-// Hoisted above the imports: as in the client build, `@marko/compiler/modules`
-// then starts with every hook null, so one the shim does not set fails here.
-vi.hoisted(() => {
+vi.hoisted(function simulateClientBuild() {
   process.env.BUNDLE = "true";
 });
 
