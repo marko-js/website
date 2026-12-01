@@ -91,7 +91,17 @@ A patch carries its route's `cache-control`, as the page's document does, and `p
 
 ## Shared Layouts
 
-A [layout](../marko-run/file-based-routing.md#layoutmarko) can own state while the page inside it changes. Consider a shop with a cart drawer in the layout:
+A [layout](../marko-run/file-based-routing.md#layoutmarko) can own state while the page inside it changes. Consider a shop with a cart drawer in the layout, whose cart [middleware](../marko-run/file-based-routing.md#middleware) loads for every request:
+
+```ts
+/* src/routes/+middleware.ts */
+export default Run.ALL(async (ctx, next) => {
+  ctx.cart = await getCart(ctx.request);
+  // The drawer renders in the browser, which reads the cart from `$global`.
+  ctx.serializedGlobals.cart = true;
+  return next();
+});
+```
 
 ```marko
 /* src/routes/+layout.marko */
