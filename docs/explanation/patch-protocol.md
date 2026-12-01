@@ -35,7 +35,7 @@ Each build answers only the pages it rendered. After a deploy, a page loaded fro
 
 An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
 
-- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives a request without the `x-marko-patch` header no kind. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own.
+- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own.
 - In the browser, `patch($global, signal)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
 
 A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
@@ -51,7 +51,7 @@ import ProductList from "./product-list.marko";
 export function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const input = { sort: url.searchParams.get("sort") || "price" };
-  // Only a navigation's request, carrying `x-marko-patch`, has a kind.
+  // A browser's own load or embed of the URL has no kind.
   const kind = url.pathname === "/products!" && patchRequestKind(req.headers);
 
   if (url.pathname === "/products") {
@@ -66,7 +66,7 @@ export function handler(req, res) {
 }
 ```
 
-The handler answers a patch only to a request carrying the `x-marko-patch` header that `patch()` provides, which another site's `<script src>` can't send, and the `Cross-Origin-Resource-Policy` that `patchResponseHeaders` adds keeps other sites from loading it. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
+Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, which `patchRequestKind` gives no kind, so the handler sends no patch. And the `Cross-Origin-Resource-Policy: same-origin` that `patchResponseHeaders` adds keeps the browser from handing a patch to another site's page, which is why every patch is sent with those headers. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch holding nothing. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
 
 ## Navigations
 
@@ -90,7 +90,7 @@ Whenever a response cannot apply as a patch (a response that is not a patch, a l
 
 ## Caching
 
-A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one, the patch also varies on the `x-marko-patch` request header, since its body depends on the page's build and the shells the page already holds.
+A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one and the request names shells the page already holds, the patch also varies on the `x-marko-patch` request header, since its body depends on them.
 
 ## Shared Layouts
 
@@ -226,7 +226,7 @@ A navigation that changes which template renders the page's `<html>`, such as an
 
 A page's patch URL extends the page's path, so a rule written for exactly that path misses it. A CDN, proxy or firewall rule for `/admin/*`, and a cookie with `Path=/admin`, cover `/admin/users!`, while a rule for exactly `/admin` misses `/admin!`. A rule matching `/admin*` or `^/admin(!|/.*)?$` covers the whole section, and a cookie the section's top page reads takes a path above it (`Path=/`). Marko Run's own middleware runs for every patch, since it routes by the page's path. With the static adapter, the patch of `/admin` is `/admin.js`, which `/admin*` matches too.
 
-Marko Run's server answers a URL ending in `!` with a patch only for the router's request, which carries an `x-marko-patch` header: `/blog/launch!` is then the patch of `/blog/launch`, while a browser loading `/blog/launch!` itself gets the page at that path. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
+Marko Run's server answers a URL ending in `!` with a patch unless the browser marks the request as its own load or embed of the URL: for the router, `/blog/launch!` is the patch of `/blog/launch`, while a browser loading `/blog/launch!` itself gets the page at that path. A static build's crawler sends no such mark, so with the static adapter every URL ending in `!` is a patch URL and no crawled page's value ends in `!`. No route segment or public file ends in `!`, counting an `.html` or `.htm` file without its extension. With the static adapter, no route or public file takes a page's `.js` file (`about.js`, `blog/index.js`), no route ends in `index`, and no crawled page takes another page's patch file, as a `$slug` of `index` or a page at `/blog/node.js` beside one at `/blog/node` would.
 
 ### Lost Form Results
 
@@ -245,3 +245,5 @@ A patched navigation keeps the document, so these follow the first document load
 ### Older Browsers
 
 In browsers older than Chrome 112, Firefox 111 and Safari 16.4, a form the router submits leaves out the `name` and `value` of the button that submitted it, so a form with several submit buttons cannot tell them apart there.
+
+Browsers older than Chrome 80, Firefox 90 and Safari 16.4 send no `Sec-Fetch-Dest`. Loading a URL ending in `!` there shows the patch of its page rather than the page at that path, and `Cross-Origin-Resource-Policy` alone keeps another site's `<script src>` from reading a patch.
