@@ -72,13 +72,13 @@ Two locks keep another site from reading a patch through a `<script src>`. The b
 
 Marko Run's router handles a click on a link to another page of the application, and the submission of a `GET` or `POST` form to one. It also handles a link to a route with no page that answers `GET`, such as a handler that signs the user out: when the handler redirects, the page it redirects to arrives as a patch, a `204` or `205` leaves the page as it is, and anything else it answers, such as a download, loads the URL as a document, which runs the handler again. A form to a route with no page is the browser's to submit. The router also leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
 
-A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`. A form whose body the router can't send as the browser would, one with `enctype="text/plain"` or one holding a file outside a `multipart/form-data` `POST`, is the browser's to submit.
+A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - `$global` follows the new page. A key it no longer serializes is cleared, as a document load would leave it out, and code reading it runs again: a sign-out page that stops serializing `user` leaves no user on the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, until the page of a `POST` arrives. A page whose route sends `cache-control: no-store` is requested again.
+- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`. Once a `POST`, or a navigation that redirects such as a sign-out, is answered, every entry is requested again.
 - Back from the page a form posted to its own URL shows the page the form was on.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
