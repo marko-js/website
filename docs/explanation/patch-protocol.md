@@ -75,7 +75,6 @@ Marko Run's router handles a click on a link to another page of the application,
 A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
-- `$global` follows the new page. A key it no longer serializes is cleared, as a document load would leave it out, and code reading it runs again: a sign-out page that stops serializing `user` leaves no user on the page.
 - A `POST` that redirects applies the page it redirects to, and the history entry follows the final URL.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
 - Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`, unless a form has posted since (a sign-out, say). After a `POST`, every entry is requested again.
@@ -217,6 +216,10 @@ Patches stop at a lower depth than documents. The server renders a patch up to a
 ### Repeated Effects
 
 An effect that reads a value the server builds, such as an object, a function over input or the whole `$global`, runs again when the page navigates to the same URL with the same input.
+
+### Serialized Globals
+
+A patch sends the `$global` keys its page lists in `serializedGlobals`, so list the same keys on every page. A key with no value is sent as `undefined`, which clears it on the live page, while a key a page leaves out of its selection keeps its old value there.
 
 ### Root Layouts
 
