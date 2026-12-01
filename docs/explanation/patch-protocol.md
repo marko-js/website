@@ -129,7 +129,7 @@ With the drawer open, following the link to `/about` replaces the page inside `<
 
 ## Client State
 
-State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values, the text typed into its fields and the elements a script attached to it. Consider a search page:
+State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. Fields behave as in a new document that keeps what the user typed: an uncontrolled field the user has not changed shows each default the new page renders, as the page streams, while a field the user or a script changed keeps its value and a field bound to state keeps the state. A submitted form's uncontrolled fields start over as its new page arrives, unless the user typed in the form meanwhile. Consider a search page:
 
 ```marko
 <form method="get">
@@ -144,7 +144,7 @@ State belongs to the page, as it does in client rendering. A component rendered 
 </if>
 ```
 
-Submitting the form patches the results in, while the open filter panel stays open and the search field keeps its text. The field's `value=` is the value it renders with. Without a [`valueChange=`](./controllable-components.md) handler, what the user typed stays, exactly as when the value changes in the browser.
+Submitting the form patches the results in, while the open filter panel stays open and the search field shows the query the new page rendered. The field's `value=` is its default, which the field shows while the user has not changed it. A field with a [`valueChange=`](./controllable-components.md) handler, or bound with `value:=`, keeps the state it is bound to.
 
 ## Scripts and Effects
 
@@ -207,7 +207,7 @@ When a patch gives an [`<await>`](../reference/core-tag.md#await) with no `@plac
 
 ### Deep Nesting
 
-The server's patch render overflows its stack at about 800 nested levels of tags, where a document of the same depth renders.
+A navigation to a page whose tags nest more than about 500 levels deep loads it as a document: Chromium and Firefox stop parsing a patch at about 510 levels. Past about 680 levels, rendering the patch overflows the server's stack. In a patch build the document itself overflows past about 815 levels, where a build without patches renders about 1,700.
 
 ### Repeated Effects
 
