@@ -179,3 +179,4 @@ Full details for every change are in the release notes of each package on [GitHu
 ## Further Reading
 
 - [September 2026](september-2026.md)
+- [November 2026](november-2026.md)
