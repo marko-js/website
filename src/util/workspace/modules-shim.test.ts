@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as compiler from "@marko/compiler";
 import * as translator from "marko/translator";
 import markoModules from "@marko/compiler/modules";
 
 import { FileSystem, rootDir } from "./fs";
 import { setResolveFileSystem } from "./modules-shim";
+
+vi.hoisted(function simulateClientBuild() {
+  process.env.BUNDLE = "true";
+});
 
 function libraryWorkspace() {
   return new FileSystem({

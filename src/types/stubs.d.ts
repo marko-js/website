@@ -15,11 +15,12 @@ declare module "@marko/compiler/modules" {
     require: null | ((id: string) => unknown);
     resolve: null | ((id: string, from?: string) => string);
     tryResolve: null | ((id: string, from?: string) => string | undefined);
-    getRootPackage:
+    readPackage:
       | null
       | ((
-          dirname: string,
-        ) => { __dirname: string; [key: string]: unknown } | undefined);
+          dir: string,
+          fs: { readFileSync(file: string): string },
+        ) => { __dirname: string } | null);
   };
   export default modules;
 }
