@@ -12,7 +12,7 @@
 <link>https://markojs.com/docs/newsletter/november-2026</link>
 <guid>https://markojs.com/docs/newsletter/november-2026</guid>
 <pubDate>Sun, 01 Nov 2026 00:00:00 GMT</pubDate>
-<description>Selecting a row in a keyed list updates 2 rows regardless of list length or nesting, and multi-root rows mount faster Dev servers hold much less memory, compiles run faster, and caches survive template edits Marko Run deploys to Vercel with one package install and previews the same build locally without a Vercel account Doc comments above Input power editor hovers, and mtc emits standard .d.marko.ts declarations Coming soon: persisted pages before Christmas 🤞, &lt;draft&gt; and &lt;action&gt; to show results before the server confirms them, and TypeScript 7.1 reading .marko files directly</description>
+<description>Selecting a row in a big list updates just 2 rows, wherever the list lives Dev servers use much less memory, and builds are faster Marko Run apps can now (easily) deploy to Vercel Doc comments on Input show up in editor hovers Coming soon: persisted pages for Christmas 🎄🤞, optimistic updates, and TypeScript 7.1 support</description>
 </item>
 <item>
 <title>Marko in October 2026</title>
