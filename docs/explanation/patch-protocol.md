@@ -35,7 +35,7 @@ Each build answers only the pages it rendered. After a deploy, a page loaded fro
 
 An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
 
-- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own.
+- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own. All three take the request's headers as a [`Headers`](https://developer.mozilla.org/en-US/docs/Web/API/Headers) object, which a Node server builds from `req.headers`.
 - In the browser, `patch($global, signal, replay)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. Pass `replay` as `true` when applying again a response kept from an earlier visit, as on back or forward. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
 
 A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
@@ -51,17 +51,18 @@ import ProductList from "./product-list.marko";
 export function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const input = { sort: url.searchParams.get("sort") || "price" };
+  const headers = new Headers(req.headers);
   // A browser's own load or embed of the URL has no kind.
-  const kind = url.pathname === "/products!" && patchRequestKind(req.headers);
+  const kind = url.pathname === "/products!" && patchRequestKind(headers);
 
   if (url.pathname === "/products") {
     res.setHeader("content-type", "text/html; charset=utf-8");
     ProductList.render(input).pipe(res);
   } else if (kind) {
     const stale = kind === PatchRequestKind.Stale;
-    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, req.headers));
+    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, headers));
     if (stale) res.end();
-    else ProductList.patch(input, req.headers).pipe(res);
+    else ProductList.patch(input, headers).pipe(res);
   }
 }
 ```
