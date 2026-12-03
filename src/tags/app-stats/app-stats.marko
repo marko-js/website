@@ -1,25 +1,22 @@
-client let stars: undefined | number;
-client let downloads: undefined | number;
-
 script --
-  getStars().then((stars) =>
-    document.documentElement.style.setProperty("--stars", stars.toString()),
+  showCount(
+    "--stars",
+    "https://api.github.com/repos/marko-js/marko",
+    "stargazers_count",
   );
-  getDownloads().then((downloads) => {
-    document.documentElement.style.setProperty(
-      "--downloads",
-      downloads.toString(),
-    );
-  });
-client async function getStars() {
-  return (stars ??= (
-    await (await fetch("https://api.github.com/repos/marko-js/marko")).json()
-  ).stargazers_count as number);
-}
-client async function getDownloads() {
-  return (downloads ??= (
-    await (
-      await fetch("https://api.npmjs.org/downloads/point/last-month/marko")
-    ).json()
-  ).downloads as number);
+  showCount(
+    "--downloads",
+    "https://api.npmjs.org/downloads/point/last-month/marko",
+    "downloads",
+  );
+
+client const counts: Record<string, number> = {};
+client async function showCount(property: string, url: string, field: string) {
+  if (!(property in counts)) {
+    const res = await fetch(url);
+    // The styles hold a default for when requests are limited.
+    if (!res.ok) return;
+    counts[property] = (await res.json())[field];
+  }
+  document.documentElement.style.setProperty(property, `${counts[property]}`);
 }

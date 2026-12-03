@@ -226,17 +226,17 @@ importers:
         specifier: ^0.3.11
         version: 0.3.11
       '@marko/compiler':
-        specifier: ^5.48.1
-        version: 5.48.1
+        specifier: ^5.49.0
+        version: 5.49.0
       '@marko/language-tools':
         specifier: ^4.0.1
         version: 4.0.1
       '@marko/run':
-        specifier: ^0.12.4
-        version: 0.12.4(@types/node@26.6.12)(marko@6.6.2)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)
+        specifier: ^0.12.5
+        version: 0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)
       '@marko/run-adapter-static':
-        specifier: ^3.0.0
-        version: 3.0.0(@marko/run@0.12.4(@types/node@26.6.12)(marko@6.6.2)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4))(supports-color@8.1.1)
+        specifier: ^3.0.1
+        version: 3.0.1(@marko/run@0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4))(supports-color@8.1.1)
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -289,8 +289,8 @@ importers:
         specifier: ^18.4.5
         version: 18.4.5
       marko:
-        specifier: ^6.6.2
-        version: 6.6.2
+        specifier: ^6.7.0
+        version: 6.7.0
       postcss:
         specifier: ^8.5.35
         version: 8.5.35
@@ -812,28 +812,28 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@marko/compiler@5.48.1':
-    resolution: {integrity: sha512-+WLJCKfE7w0DCLdqsf1few3gLPSrLqrrDRcPJCJ9MeR1k9WKnbq+4qmerwRO8znqpUq9qPkuK4hBXQtRXfwRUw==}
+  '@marko/compiler@5.49.0':
+    resolution: {integrity: sha512-4KcRpFJx0yVEIpJRDx2G6lwCF1o2k1lEhXlP+kQnIMEzzP1qhB+gj0iJxERpkN90lhxm7rlz28U9HL+TqISqqw==}
     engines: {node: '>=22.12.0'}
 
   '@marko/language-tools@4.0.1':
     resolution: {integrity: sha512-VajWDvLVluMma1fSTYk/I8Kaidf7G0D8MBn9cQ9DgzLB6kBurNa9AmOvm9R7sHZZnCvSl/1XaIv7CvPBptwopg==}
 
-  '@marko/run-adapter-static@3.0.0':
-    resolution: {integrity: sha512-FCplxzAaxB5idSyp9y9jdoYP07St7zZWQkIwuCdiqzAnUfnEUDTTOB+WyaANnBs31e9lcYydI+9iYQ/U0rIGEg==}
+  '@marko/run-adapter-static@3.0.1':
+    resolution: {integrity: sha512-tx93LqyDqLo9aGU0CJUdyi5u7jWXMBNOhBWuDQjXHsQyzKS9Fzyguyr/MdyP7n0vVIkLAgEewjZUlm2eLLFCFg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@marko/run': ^0.7.7||^0.8||^0.9||^0.10||^0.11||^0.12
 
-  '@marko/run@0.12.4':
-    resolution: {integrity: sha512-fygYL8idd/+0gU+hHM+eD4g/KqdOCnBgldjcDuNL5mc4I9akCxPoJnsAjW2HeKP7Mz5aOVUMbWKOVWR4r4b9JA==}
+  '@marko/run@0.12.5':
+    resolution: {integrity: sha512-jZrEHvrszMxIteg7uu7iBzFhLBcpy3X/bDGaPSajKd49DNPk2UPmTsXY/I5rj5lFCrv0LJ8qDoPPKzv9xhONQg==}
     engines: {node: '>=22.15.0'}
     hasBin: true
     peerDependencies:
       marko: ^5.44.0 || ^6.6.0
 
-  '@marko/vite@7.0.1':
-    resolution: {integrity: sha512-Q9/VMP/rWETLFSOk1sGaYUbENZLg5Q/XOfYjXh5nmALNqsU/Cu/7MdxIUB9O/qCK6jKq8Qv3udIuNs56N5b2Yw==}
+  '@marko/vite@7.1.0':
+    resolution: {integrity: sha512-E8TI4j7+FHrP8V3Hdx12T86bJk08A+yMoW5taSNRWxTcb331QIZgh2ZuQcneaywqFncZsh5scjAIR3aJN7S3Xw==}
     peerDependencies:
       '@marko/compiler': ^5.46.0
       vite: ^8.4.5
@@ -2182,8 +2182,8 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
-  marko@6.6.2:
-    resolution: {integrity: sha512-+uDnaq9hYSNdK6nktWEGzycWD0RUKL01/Sb2gv5827rhoPSn2FQYfebxknL9Yg75j+z/v1gunATJaImIVObT+A==}
+  marko@6.7.0:
+    resolution: {integrity: sha512-O3bKlMnyBzo54uWDyYlSm57Bpm1EZ4RvgwULGwbPi1pondloMESs6COym5hd7TSFzSVXWuc3910u4YcqCoiJBg==}
     engines: {node: '>=22.12.0'}
 
   mdast-util-to-hast@13.2.2:
@@ -3618,7 +3618,7 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@marko/compiler@5.48.1':
+  '@marko/compiler@5.49.0':
     dependencies:
       htmljs-parser: 5.23.0
       jsesc: 3.1.0
@@ -3629,13 +3629,13 @@ snapshots:
 
   '@marko/language-tools@4.0.1':
     dependencies:
-      '@marko/compiler': 5.48.1
+      '@marko/compiler': 5.49.0
       htmljs-parser: 5.23.0
       relative-import-path: 1.0.1
 
-  '@marko/run-adapter-static@3.0.0(@marko/run@0.12.4(@types/node@26.6.12)(marko@6.6.2)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4))(supports-color@8.1.1)':
+  '@marko/run-adapter-static@3.0.1(@marko/run@0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4))(supports-color@8.1.1)':
     dependencies:
-      '@marko/run': 0.12.4(@types/node@26.6.12)(marko@6.6.2)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)
+      '@marko/run': 0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)
       compression: 1.8.2(supports-color@8.1.1)
       htmlparser2: 10.1.0
       kleur: 4.1.5
@@ -3643,10 +3643,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@marko/run@0.12.4(@types/node@26.6.12)(marko@6.6.2)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)':
+  '@marko/run@0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)':
     dependencies:
-      '@marko/compiler': 5.48.1
-      '@marko/vite': 7.0.1(@marko/compiler@5.48.1)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))
+      '@marko/compiler': 5.49.0
+      '@marko/vite': 7.1.0(@marko/compiler@5.49.0)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))
       '@remix-run/form-data-parser': 0.17.7
       '@standard-schema/spec': 1.1.0
       browserslist: 4.30.0
@@ -3658,7 +3658,7 @@ snapshots:
       human-format: 1.4.0
       kleur: 4.1.5
       magic-string: 0.30.21
-      marko: 6.6.2
+      marko: 6.7.0
       parse-node-args: 1.1.3
       sade: 1.8.1
       serve-static: 2.2.1(supports-color@8.1.1)
@@ -3678,10 +3678,10 @@ snapshots:
       - tsx
       - yaml
 
-  '@marko/vite@7.0.1(@marko/compiler@5.48.1)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))':
+  '@marko/vite@7.1.0(@marko/compiler@5.49.0)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))':
     dependencies:
       '@chialab/estransform': 0.20.1
-      '@marko/compiler': 5.48.1
+      '@marko/compiler': 5.49.0
       domhandler: 6.0.1
       fast-glob: 3.3.3
       htmljs-parser: 5.23.0
@@ -4723,9 +4723,9 @@ snapshots:
 
   marked@18.4.5: {}
 
-  marko@6.6.2:
+  marko@6.7.0:
     dependencies:
-      '@marko/compiler': 5.48.1
+      '@marko/compiler': 5.49.0
       csstype: 3.2.4
       fastest-levenshtein: 1.0.16
       magic-string: 1.5.4
