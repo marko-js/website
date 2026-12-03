@@ -3,11 +3,11 @@
 > [!TLDR]
 >
 > - Navigations update the live page instead of loading a new document
-> - Client state, focus and handlers survive, and the server sends only what changed
+> - Client state, focus and handlers survive, and the server reuses markup the page already has
 > - Enabled per application with the `patches` option
 > - Experimental
 
-A server-rendered page usually starts over on every navigation: the browser discards the document, and with it every `<let>`, focused field and scroll position, then parses and resumes a new one. Persisted pages, built on the patch protocol, keep the document. When a link or form targets another route of the same application, the server renders that route as a **patch**, a stream of updates the live page applies to what it already shows. Structure that is new to the page is created from shells the response carries, values that changed are written in place, and everything else keeps the state it had.
+A server-rendered page usually starts over on every navigation: the browser discards the document, and with it every `<let>`, focused field and scroll position, then parses and resumes a new one. Persisted pages, built on the patch protocol, keep the document. When a link or form targets another route of the same application, the server renders that route as a **patch**, a stream of updates the live page applies to what it already shows. Structure that is new to the page is created from shells the response carries, server values are written in place, and everything else keeps the state it had.
 
 No HTML is compared on either side. The compiler knows every spot where a server value can end up, so a patch writes values straight to those spots, and elements unrelated to server data are left alone.
 
@@ -16,7 +16,7 @@ No HTML is compared on either side. The compiler knows every spot where a server
 
 ## Enabling
 
-In Marko Run, pass `patches` to the [Vite plugin](../marko-run/vite-plugin.md#patches):
+Pass `patches` to Marko Run's [Vite plugin](../marko-run/vite-plugin.md#patches):
 
 ```ts
 import { defineConfig } from "vite";
@@ -29,64 +29,45 @@ export default defineConfig({
 
 The option compiles every template to answer navigations with patches and installs the client router on each page. It needs a Marko release with patch support.
 
-Each build answers only the pages it rendered. After a deploy, a page loaded from the earlier build loads its next navigation as a document, and a form it submits is sent again by the browser.
+After a deploy, Marko Run's server declines patch requests from the earlier build before running any handlers. With a static build, the router detects the change on the client. The browser loads the destination of a link or a `GET` form as a document, or submits a `POST` form again.
 
-### Without Marko Run
-
-An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
-
-- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own. All three take the request's headers as a [`Headers`](https://developer.mozilla.org/en-US/docs/Web/API/Headers) object, which a Node server builds from `req.headers`.
-- In the browser, `patch($global, signal, replay)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. Pass `replay` as `true` when applying again a response kept from an earlier visit, as on back or forward. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
-
-A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
-
-```js
-import {
-  PatchRequestKind,
-  patchRequestKind,
-  patchResponseHeaders,
-} from "@marko/vite/patch";
-import ProductList from "./product-list.marko";
-
-export function handler(req, res) {
-  const url = new URL(req.url, "http://localhost");
-  const input = { sort: url.searchParams.get("sort") || "price" };
-  const headers = new Headers(req.headers);
-  // A browser's own load or embed of the URL has no kind.
-  const kind = url.pathname === "/products!" && patchRequestKind(headers);
-
-  if (url.pathname === "/products") {
-    res.setHeader("content-type", "text/html; charset=utf-8");
-    ProductList.render(input).pipe(res);
-  } else if (kind) {
-    const stale = kind === PatchRequestKind.Stale;
-    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, headers));
-    if (stale) res.end();
-    else ProductList.patch(input, headers).pipe(res);
-  }
-}
-```
-
-Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, which `patchRequestKind` gives no kind, so the handler sends no patch. And the `Cross-Origin-Resource-Policy: same-origin` that `patchResponseHeaders` adds keeps the browser from handing a patch to another site's page, which is why every patch is sent with those headers. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch holding nothing. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
+While patches are experimental, Marko Run's `patches` option is the supported way to use them.
 
 ## Navigations
 
-Marko Run's router handles a click on a link to another page of the application, and the submission of a `GET` or `POST` form to one. It also handles a link to a route with no page that answers `GET`, such as a handler that signs the user out: when the handler redirects, the page it redirects to arrives as a patch, a `204` or `205` leaves the page as it is, and anything else it answers, such as a download, loads the URL as a document, which runs the handler again. A form to a route with no page is the browser's to submit. The router also leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
+Marko Run's router handles links and `GET` and `POST` forms within the application. This includes routes with a [handler](../marko-run/file-based-routing.md#handler) and no page, such as a sign-out route that redirects to the home page. The router leaves a navigation to the browser when the link or form targets another origin or window, when a modifier key is held, for a `download` link, for a link to a fragment of the current page, and for a link or form with `rel="external"`.
 
 A handled navigation requests the page's patch, at its path with a final `!` (`/about!` for `/about`), with the method and body the browser would send, then applies the response as it streams. With the [static adapter](../marko-run/adapters.md#static), the patch is a file beside the page's HTML, at its path with `.js`.
 
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - A link or form whose answer redirects within the application applies the page it redirects to as a patch, scrolled to the fragment the redirect names, and records one history entry at the final URL. A redirect to another origin loads as a document. A `307` or `308` keeps the form's method and body, which the router's request follows itself, so it loses the fragment it names.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- Back and forward to one of the ten most recent entries apply the response that entry received, without a new request, whatever its route's `cache-control`, unless a form has posted since (a sign-out, say). After a `POST`, every entry is requested again.
-- Back from the page a form posted to its own URL shows the page the form was on.
+- Back and Forward can reuse up to ten completed responses in memory, regardless of the route's `cache-control`. Entries for different fragments of a page share its response and keep their own scroll positions.
+- After a `POST`, Back can restore the page the form was on, even when the form posts to its own URL or redirects. Forward can restore the result without submitting the form again.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
 - A `204` or `205` response leaves the page as it is.
 
-A page's [handler](../marko-run/file-based-routing.md#handler) is expected to answer a link or form with the page or a redirect. Only a response typed as JavaScript applies as a patch: any other answer, such as JSON or HTML the handler writes itself, loads the URL as a document instead, so a `POST` form is followed by a `GET`. Such links and forms take `rel="external"`.
+> [!CAUTION]
+> Back can show information from before a sign-out or account switch. Use `rel="external"` on the form to leave the navigation to the browser. The browser can also [restore an earlier page](https://web.dev/articles/bfcache#update_stale_or_sensitive_data_after_bfcache_restore).
 
-Whenever a response cannot apply as a patch (a response that is not a patch, a link whose request fails, or a build the page does not match), the router loads the URL as a document instead. A `POST` that redirected loads the page it redirected to, without posting again, while one answered with its page in place loads the form's URL (see [Lost Form Results](#lost-form-results)). A `POST` whose request fails is never sent again, and the page stays as it is. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
+A handler can render a page or redirect to one. The router applies a patch even when the page shows validation errors or renders [`+404` or `+500`](../marko-run/file-based-routing.md#special-files). A `+500` page lets the application show an error when a handler throws.
+
+For a handler that returns a download, JSON or its own HTML, give the link or form `rel="external"` so the browser makes a single request. Otherwise the handler can run twice and a `POST` can repeat a write.
+
+| When a request fails or returns another kind of response | What happens |
+| --- | --- |
+| A link or `GET` form receives a non-patch response other than a redirect, `204` or `205`, or its request fails | The browser loads the URL as a document. |
+| A `POST` request fails or returns a non-patch response with a status of 500 or higher | The page stays in place. The router does not retry the submission. |
+| A `POST` returns a non-patch response below 500, other than a redirect, `204` or `205` | The browser submits the form again. |
+
+Once the router starts reading a patch, a failure to apply it loads the destination as a document. For a `POST`, this means a `GET` at the final URL (see [Lost Form Results](#lost-form-results)).
+
+## Patch Requests
+
+The router sends each patch request with an `x-marko-patch` header naming the page's build and the shells the page already holds. Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch for a page that holds nothing.
+
+Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load or embed of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, and Marko Run's server answers it with the page at that path rather than a patch. And Marko Run's server sends every patch with `Cross-Origin-Resource-Policy: same-origin`, which keeps the browser from handing a patch to another site's page.
 
 ## Caching
 
@@ -142,7 +123,7 @@ With the drawer open, following the link to `/about` replaces the page inside `<
 
 ## Client State
 
-State belongs to the page, as it does in client rendering. A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values, what its fields show and the elements a script attached to it. That includes the fields of the form whose submission started the navigation. Consider a search page:
+A component rendered in the same place before and after a navigation keeps its [`<let>`](../reference/core-tag.md#let) values and the elements a script attached to it. A form submission resets the submitted form's uncontrolled fields when the patch updates that form. Fields in other forms keep their values. Consider a search page.
 
 ```marko
 <form method="get">
@@ -157,7 +138,7 @@ State belongs to the page, as it does in client rendering. A component rendered 
 </if>
 ```
 
-Submitting the form patches the results in, while the open filter panel stays open and the search field keeps its text. The field's `value=` is its default, and a patch writes it as a client render does: the default moves to the query the new page renders, and the field keeps showing what it showed, whether or not the user changed it. A link to another search leaves the field's text as it was, and a reset button returns the field to the new page's query.
+Submitting the form updates the results and leaves the filter panel open. The search field's `value=` sets its default. On submission the field shows the query the new page renders, including any changes the server made to the query. Following a link to another search updates the default and leaves the visible text alone. A reset button then returns the field to the new page's query.
 
 A field bound to state, with `value:=` or with `value=` and a [`valueChange=`](./controllable-components.md) handler, shows that state. A `<let>` keeps its value through a patch, while a value read from the page's input or `$global` is the new page's. The field's default stays the value it was created with, so a reset returns it there, as [Form Reset](../reference/native-tag.md#form-reset) describes.
 
@@ -183,7 +164,7 @@ Read flash messages, errors and the old input from data each render reads again:
 </form>
 ```
 
-As the answer arrives, the submitted form's uncontrolled fields and fields bound to a `<let>` keep what they show, as in every other form on the page. Above, `title` keeps the text the user typed through a refused save, which is the old input, and through a successful one, while the error shows and clears with `$global.flash`. A part of the page that renders `input.post.title` itself shows the record as the new page renders it. A message box also keeps the message it sent (see [Submitted Forms](#submitted-forms)).
+Here, `title` keeps the text the user typed through a refused save or a successful one. The error appears and clears with `$global.flash`. To show the saved title in the field after submission, use `value=input.post.title` without a change handler (see [Submitted Forms](#submitted-forms)).
 
 ## Scripts and Effects
 
@@ -197,7 +178,7 @@ Each part of a patch runs as a script carrying the [`$global.cspNonce`](../refer
 
 ## Supported Pages
 
-Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md), and to the pages a `@marko/vite` server answers with `template.patch`.
+Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md).
 
 Templates must use the [Tags API](./class-vs-tags-api.md).
 
@@ -205,7 +186,7 @@ Templates must use the [Tags API](./class-vs-tags-api.md).
 
 Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. The application template every page loads grows by about 80 B minified (about 10 B with brotli) for each page, for its route pattern, branch and lazy import, and its route patterns let every visitor read the paths of all its pages. A patch build also keeps the client code of every `<let>`, as if something assigned it, and of every `@catch` and `@placeholder`, so a client render or a patch can show them. A page's HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
 
-A patch carries the values that changed and the shells of content new to the page. It leaves out values the page already renders from its own state, and shells the page has already received.
+A patch carries a value for each place server data reaches, even when that value is unchanged. The server knows which shells the page holds from the request header. It leaves out those shells and values the page renders from its own state.
 
 ## Limitations
 
@@ -260,11 +241,11 @@ Marko Run's server answers a URL ending in `!` with a patch unless the browser m
 
 ### Submitted Forms
 
-In a submitted form, an uncontrolled field or a field bound to a `<let>` keeps what it shows once the answer arrives, where a document load shows each field as the new page renders it. A message box keeps the message it sent, and an edit form keeps the text the user typed even where the saved record differs. An uncontrolled field's default moves to what the new page renders, so a reset button returns it there: an empty message box, or the saved record.
+When a patch updates the submitted form, its uncontrolled fields take the defaults the new page renders. A message box clears if the page renders it empty. An edit form shows the saved record. A field bound to a `<let>` keeps the value of that state. Following a link leaves all forms alone.
 
 ### Lost Form Results
 
-When a `POST`'s patch cannot apply, for example under a Content Security Policy that blocks its scripts, after a caught `<try>`, past the nesting limit or across a root layout switch, the router loads a document instead. A `POST` that redirected loads the page it redirected to. A `POST` answered with its page in place, such as a form showing its validation errors, loads the form's URL, and the page that `POST` rendered is lost, since loading it again would post again. Answering a `POST` with a redirect to its result keeps the result in every case.
+When the router starts reading a `POST`'s patch but cannot apply it, for example under a Content Security Policy that blocks its scripts, after a caught `<try>`, past the nesting limit or across a root layout switch, the router loads a document instead. A `POST` that redirected loads the page it redirected to. A `POST` answered with its page in place, such as a form showing its validation errors, loads the form's URL, and the page that `POST` rendered is lost, since loading it again would post again. A `303` redirect to a page that reads the result from the session lets the browser retrieve it with a `GET`.
 
 ### Browser Behaviors
 
