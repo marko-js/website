@@ -16,7 +16,7 @@ No HTML is compared on either side. The compiler knows every spot where a server
 
 ## Enabling
 
-In Marko Run, pass `patches` to the [Vite plugin](../marko-run/vite-plugin.md#patches):
+Pass `patches` to Marko Run's [Vite plugin](../marko-run/vite-plugin.md#patches):
 
 ```ts
 import { defineConfig } from "vite";
@@ -31,43 +31,7 @@ The option compiles every template to answer navigations with patches and instal
 
 Each build answers only the pages it rendered. After a deploy, a page loaded from the earlier build loads its next navigation as a document, and a form it submits is sent again by the browser.
 
-### Without Marko Run
-
-An application built on [`@marko/vite`](https://github.com/marko-js/vite) alone passes the same option to that plugin, and serves patches from its own server. `@marko/vite/patch` provides the build's side of the protocol:
-
-- On the server, `patchRequestKind(headers)` tells a patch request from this build's pages apart from one sent by a page of another build, and gives no kind to a request the browser sends to load or embed the URL itself. `template.patch(input, headers)` renders the patch, and `patchResponseHeaders(kind, headers)` gives the response its content type, caching and `Cross-Origin-Resource-Policy`, which a server sends with every patch. The content type is the patch's, so an answer other than the patch, such as a redirect, keeps its own. All three take the request's headers as a [`Headers`](https://developer.mozilla.org/en-US/docs/Web/API/Headers) object, which a Node server builds from `req.headers`.
-- In the browser, `patch($global, signal, replay)` returns the headers for a navigation's request and a function that applies the response: `apply(response, onCommit, onApplied, onEnd, onFail)`. Pass `replay` as `true` when applying again a response kept from an earlier visit, as on back or forward. `onCommit` runs once, before the response first changes the page, which is where a router records the history entry. `onApplied` runs as each part applies, `onEnd` once the whole response has applied, and `onFail` when the response cannot apply, where a router loads the URL as a document instead. Aborting `signal` stops the response. `apply` applies only a response typed as JavaScript, and calls `onFail` for any other answer from the application, such as a file a user uploaded.
-
-A page's patch is served at the page's path with a final `!`, the convention Marko Run follows:
-
-```js
-import {
-  PatchRequestKind,
-  patchRequestKind,
-  patchResponseHeaders,
-} from "@marko/vite/patch";
-import ProductList from "./product-list.marko";
-
-export function handler(req, res) {
-  const url = new URL(req.url, "http://localhost");
-  const input = { sort: url.searchParams.get("sort") || "price" };
-  const headers = new Headers(req.headers);
-  // A browser's own load or embed of the URL has no kind.
-  const kind = url.pathname === "/products!" && patchRequestKind(headers);
-
-  if (url.pathname === "/products") {
-    res.setHeader("content-type", "text/html; charset=utf-8");
-    ProductList.render(input).pipe(res);
-  } else if (kind) {
-    const stale = kind === PatchRequestKind.Stale;
-    res.writeHead(stale ? 412 : 200, patchResponseHeaders(kind, headers));
-    if (stale) res.end();
-    else ProductList.patch(input, headers).pipe(res);
-  }
-}
-```
-
-Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, which `patchRequestKind` gives no kind, so the handler sends no patch. And the `Cross-Origin-Resource-Policy: same-origin` that `patchResponseHeaders` adds keeps the browser from handing a patch to another site's page, which is why every patch is sent with those headers. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch holding nothing. A request from a page of another build is answered with a `412`, and that page's `apply` calls `onFail`.
+While patches are experimental, Marko Run's `patches` option is the supported way to use them.
 
 ## Navigations
 
@@ -87,6 +51,12 @@ A handled navigation requests the page's patch, at its path with a final `!` (`/
 A page's [handler](../marko-run/file-based-routing.md#handler) is expected to answer a link or form with the page or a redirect. Only a response typed as JavaScript applies as a patch: any other answer, such as JSON or HTML the handler writes itself, loads the URL as a document instead, so a `POST` form is followed by a `GET`. Such links and forms take `rel="external"`.
 
 Whenever a response cannot apply as a patch (a response that is not a patch, a link whose request fails, or a build the page does not match), the router loads the URL as a document instead. A `POST` that redirected loads the page it redirected to, without posting again, while one answered with its page in place loads the form's URL (see [Lost Form Results](#lost-form-results)). A `POST` whose request fails is never sent again, and the page stays as it is. Routes such as [`+404` and `+500`](../marko-run/file-based-routing.md#special-files) render as patches like any other page.
+
+## Patch Requests
+
+The router sends each patch request with an `x-marko-patch` header naming the page's build and the shells the page already holds. Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch for a page that holds nothing.
+
+Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load or embed of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, and Marko Run's server answers it with the page at that path rather than a patch. And Marko Run's server sends every patch with `Cross-Origin-Resource-Policy: same-origin`, which keeps the browser from handing a patch to another site's page.
 
 ## Caching
 
@@ -197,7 +167,7 @@ Each part of a patch runs as a script carrying the [`$global.cspNonce`](../refer
 
 ## Supported Pages
 
-Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md), and to the pages a `@marko/vite` server answers with `template.patch`.
+Patches apply to the pages Marko Run renders from [route files](../marko-run/file-based-routing.md).
 
 Templates must use the [Tags API](./class-vs-tags-api.md).
 
