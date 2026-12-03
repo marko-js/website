@@ -11,7 +11,7 @@ let-local-storage/tsMode=true key="ts-mode"
 script -- document.documentElement.classList.toggle("ts-mode", tsMode);
 html-script --
   ${
-    `document.documentElement.classList.toggle("ts-mode",localStorage.getItem("ts-mode")==='true');`
+    `document.documentElement.classList.toggle("ts-mode",localStorage.getItem("ts-mode")!=='false');`
   };
 
 div#site-menu class=styles.menu

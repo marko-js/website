@@ -37,6 +37,12 @@ describe("marko runtime files", () => {
     }
   });
 
+  it("leaves out the patch entries", () => {
+    expect(Object.keys(runtimeFiles).filter((id) => /patch/.test(id))).toEqual(
+      [],
+    );
+  });
+
   it("resolves translator feature imports", () => {
     expect(resolveRuntimeModule("marko/dom/controllable-input.feat")).toBe(
       "marko/dom/controllable-input.feat.mjs",
