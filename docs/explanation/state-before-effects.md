@@ -60,75 +60,63 @@ The same goes for attributes. `class`, `disabled`, `aria-*`, `tabindex` and whic
 
 A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. Kept higher than that, state often ends up needing an effect to put it right.
 
-Consider a product page that lists reviews, each clamped to a few lines with a "Show more" button. Tracking the expanded review by its position works until the page switches to another product: the review in the same position is still expanded. The usual fix is an effect that resets the state whenever the product changes.
+Consider a page builder with a "+" button between blocks that opens a small menu to insert one. Tracking the open menu by its position is a common first attempt. But positions shift whenever blocks are added, removed or reordered, including by an undo, and the open menu then belongs to a different gap. The usual fix is an effect that closes it whenever the blocks change.
 
 ```marko
 export interface Input {
-  productId: string;
-  reviews: { id: string; author: string; text: string }[];
+  blocks: { id: string; text: string }[];
+  onInsert(index: number, kind: "text" | "image"): void;
 }
 
-<let/expandedIndex=-1>
+<let/insertAt=-1>
 
-// ❌ BAD: resetting state when the product changes
+// ❌ BAD: closing the menu whenever the blocks change
 <script>
-  void input.productId;
-  expandedIndex = -1;
+  void input.blocks;
+  insertAt = -1;
 </script>
 
-<for|review, i| of=input.reviews by="id">
-  <article>
-    <h3>${review.author}</h3>
-    <p class={ clamped: i !== expandedIndex }>${review.text}</p>
-    <button onClick() { expandedIndex = i === expandedIndex ? -1 : i }>
-      ${i === expandedIndex ? "Show less" : "Show more"}
-    </button>
-  </article>
+<for|block, i| of=input.blocks by="id">
+  <div class="gap">
+    <if=insertAt === i>
+      <button onClick() { input.onInsert(i, "text") }>Text</button>
+      <button onClick() { input.onInsert(i, "image") }>Image</button>
+    </if>
+    <else>
+      <button aria-label="Insert a block" onClick() { insertAt = i }>+</button>
+    </else>
+  </div>
+  <p>${block.text}</p>
 </for>
 ```
 
-The `void input.productId;` line is only there to make the effect re-run, and between the new reviews rendering and the reset, the wrong one is expanded.
+The `void input.blocks;` line is only there to make the effect re-run. It closes the menu on any change to the blocks, even an edit to another block's text, and until it runs, the menu shows in the wrong gap.
 
-The state belongs to each review, so it goes inside the [`<for>`](../reference/core-tag.md#for) body.
+The open menu belongs to one gap, so its state goes inside the [`<for>`](../reference/core-tag.md#for) body.
 
 ```marko
 export interface Input {
-  reviews: { id: string; author: string; text: string }[];
+  blocks: { id: string; text: string }[];
+  onInsert(index: number, kind: "text" | "image"): void;
 }
 
-<for|review| of=input.reviews by="id">
-  // ✅ GOOD: each review keeps its own `showFull`
-  <let/showFull=false>
-  <article>
-    <h3>${review.author}</h3>
-    <p class={ clamped: !showFull }>${review.text}</p>
-    <button onClick() { showFull = !showFull }>
-      ${showFull ? "Show less" : "Show more"}
-    </button>
-  </article>
+<for|block, i| of=input.blocks by="id">
+  // ✅ GOOD: each gap keeps its own `menuOpen`
+  <let/menuOpen=false>
+  <div class="gap">
+    <if=menuOpen>
+      <button onClick() { menuOpen = false; input.onInsert(i, "text") }>Text</button>
+      <button onClick() { menuOpen = false; input.onInsert(i, "image") }>Image</button>
+    </if>
+    <else>
+      <button aria-label="Insert a block" onClick() { menuOpen = true }>+</button>
+    </else>
+  </div>
+  <p>${block.text}</p>
 </for>
 ```
 
-Because the loop is keyed with `by=`, each `showFull` belongs to one review. Another product's reviews have different ids, so they arrive with fresh state: the template no longer needs to know which product it shows, there is nothing to reset, and expanding one review no longer collapses another.
-
-State that isn't tied to a list item can't move into a loop, but the same idea applies: record which input the state was set for, and derive whether it still applies. A size picker that starts over for each product needs no reset effect either.
-
-```marko
-export interface Input {
-  product: { id: string; sizes: string[] };
-}
-
-<let/chosen=(null as { productId: string; size: string } | null)>
-<const/size=(chosen?.productId === input.product.id ? chosen.size : input.product.sizes[0])>
-
-<select aria-label="Size" value=size valueChange(v) { chosen = { productId: input.product.id, size: v } }>
-  <for|option| of=input.product.sizes>
-    <option value=option>${option}</option>
-  </for>
-</select>
-```
-
-When the product changes, `chosen` no longer matches it, so `size` falls back to the first size in that same render.
+Because the loop is keyed with `by=`, each `menuOpen` belongs to the gap before one block and moves with it. Blocks added or removed elsewhere, and edits to other blocks, leave an open menu where it is, so there is nothing to reset.
 
 ## Platform Features
 
