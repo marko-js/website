@@ -15,6 +15,11 @@ Working through those in order keeps [`<script>`](../reference/core-tag.md#scrip
 Consider a search box that filters a list. The results depend on the query, so it is natural to keep them in state and update them whenever the query changes.
 
 ```marko
+export interface Input {
+  query: string;
+  items: string[];
+}
+
 <let/query=input.query>
 <let/results=input.items>
 
@@ -32,6 +37,11 @@ The effect never runs on the server, so a page loaded with a query shows every i
 A [`<const>`](../reference/core-tag.md#const) states the relationship instead of maintaining it.
 
 ```marko
+export interface Input {
+  query: string;
+  items: string[];
+}
+
 <let/query=input.query>
 // ✅ GOOD: derived from `query`, on the server too
 <const/results=input.items.filter((item) => item.includes(query))>
@@ -49,6 +59,10 @@ A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads i
 Consider a page builder with a "+" button above each block that opens an insert menu. Tracking the open menu by position works until blocks are added, removed or reordered: the position then points at a different block. The usual fix is an effect that closes the menu whenever the blocks change.
 
 ```marko
+export interface Input {
+  blocks: { id: string; text: string }[];
+}
+
 <let/openAt=-1>
 
 // ❌ BAD: closing the menu whenever the blocks change
@@ -69,6 +83,10 @@ The `void input.blocks;` line is only there to make the effect re-run, and it cl
 The open menu belongs to one block, so its state goes inside the [`<for>`](../reference/core-tag.md#for) body.
 
 ```marko
+export interface Input {
+  blocks: { id: string; text: string }[];
+}
+
 <for|block, i| of=input.blocks by="id">
   // ✅ GOOD: each block keeps its own `menuOpen`
   <let/menuOpen=false>
@@ -122,6 +140,10 @@ The same goes for a `<dialog>` opened with [`commandfor`](https://developer.mozi
 Consider a [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) where the arrow key moves to the next button. The buttons only update after the handler returns, so a common approach waits a frame and then looks the button up.
 
 ```marko
+export interface Input {
+  tools: string[];
+}
+
 <let/active=0>
 
 <div role="toolbar" onKeyDown(e) {
@@ -139,6 +161,10 @@ Consider a [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) where th
 This relies on the update having landed by the next frame, and the query can match an element anywhere on the page. But the next button is already there before the update, so the handler can focus it directly.
 
 ```marko
+export interface Input {
+  tools: string[];
+}
+
 <let/active=0>
 
 <div role="toolbar" onKeyDown(e, el) {
@@ -195,6 +221,10 @@ The script reads only the element reference, which does not make it re-run.
 So what is a `<script>` for? Keeping something outside the template in sync with state: the document title, a canvas, or a third-party widget (see [`<lifecycle>`](../reference/core-tag.md#lifecycle) for the last one).
 
 ```marko
+export interface Input {
+  messages: { read: boolean }[];
+}
+
 <const/unread=input.messages.filter((message) => !message.read).length>
 
 <script>
