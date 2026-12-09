@@ -58,33 +58,42 @@ The same goes for attributes. `class`, `disabled`, `aria-*`, `tabindex` and whic
 
 ## Local State
 
-A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. For state that belongs to each item of a list, that means inside the [`<for>`](../reference/core-tag.md#for) body.
+A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. Kept higher than that, state often ends up needing an effect to put it right.
 
-Consider a list of reviews, each clamped to a few lines with a "Show more" button. Tracking which review is expanded with one value at the top is a common first attempt.
+Consider a product page that lists reviews, each clamped to a few lines with a "Show more" button. Tracking the expanded review by its position works until the page switches to another product: the review in the same position is still expanded. The usual fix is an effect that resets the state whenever the product changes.
 
 ```marko
 export interface Input {
+  productId: string;
   reviews: { id: string; author: string; text: string }[];
 }
 
-// ❌ BAD: one value at the top, compared against every item
-<let/expandedId=(null as string | null)>
+<let/expandedIndex=-1>
 
-<for|review| of=input.reviews by="id">
+// ❌ BAD: resetting state when the product changes
+<script>
+  void input.productId;
+  expandedIndex = -1;
+</script>
+
+<for|review, i| of=input.reviews by="id">
   <article>
     <h3>${review.author}</h3>
-    <p class={ clamped: expandedId !== review.id }>${review.text}</p>
-    <button onClick() { expandedId = expandedId === review.id ? null : review.id }>
-      ${expandedId === review.id ? "Show less" : "Show more"}
+    <p class={ clamped: i !== expandedIndex }>${review.text}</p>
+    <button onClick() { expandedIndex = i === expandedIndex ? -1 : i }>
+      ${i === expandedIndex ? "Show less" : "Show more"}
     </button>
   </article>
 </for>
 ```
 
-Besides the bookkeeping, this changes the behavior: expanding one review collapses whichever one was open. And once the review is its own tag, that value and a callback to change it must be passed down too. With the state inside the loop, each review simply has its own.
+The `void input.productId;` line is only there to make the effect re-run, and between the new reviews rendering and the reset, the wrong one is expanded.
+
+The state belongs to each review, so it goes inside the [`<for>`](../reference/core-tag.md#for) body.
 
 ```marko
 export interface Input {
+  productId: string;
   reviews: { id: string; author: string; text: string }[];
 }
 
@@ -101,7 +110,7 @@ export interface Input {
 </for>
 ```
 
-Keyed with `by=`, each `showFull` stays with its review when the list is reordered. State only needs to move up when a parent actually shares it.
+Because the loop is keyed with `by=`, each `showFull` belongs to one review. Another product's reviews arrive with fresh state, so there is nothing to reset, and expanding one review no longer collapses another.
 
 ## Platform Features
 
