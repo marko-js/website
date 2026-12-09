@@ -112,6 +112,25 @@ export interface Input {
 
 Because the loop is keyed with `by=`, each `showFull` belongs to one review. Another product's reviews arrive with fresh state, so there is nothing to reset, and expanding one review no longer collapses another.
 
+State that isn't tied to a list item can't move into a loop, but the same idea applies: record which input the state was set for, and derive whether it still applies. A size picker that starts over for each product needs no reset effect either.
+
+```marko
+export interface Input {
+  product: { id: string; sizes: string[] };
+}
+
+<let/chosen=(null as { productId: string; size: string } | null)>
+<const/size=(chosen?.productId === input.product.id ? chosen.size : input.product.sizes[0])>
+
+<select aria-label="Size" value=size valueChange(v) { chosen = { productId: input.product.id, size: v } }>
+  <for|option| of=input.product.sizes>
+    <option value=option>${option}</option>
+  </for>
+</select>
+```
+
+When the product changes, `chosen` no longer matches it, so `size` falls back to the first size in that same render.
+
 ## Platform Features
 
 A menu that opens from a button is usually built by hand: a `<let>` for whether it's open, an `<if>` around the menu, and an effect that closes it on a click anywhere else.
