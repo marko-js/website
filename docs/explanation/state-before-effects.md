@@ -4,7 +4,6 @@
 >
 > - Try state, then the platform, then the event handler, before a `<script>`
 > - A `<script>` belongs beside the element it acts on
-> - Each `<let>` lives in the lowest tag that reads it
 
 When something should happen after the user acts, such as results updating, focus moving or a menu opening, the first instinct is often an effect that runs after the next render. In Marko, most of that work is already covered by something simpler: a derived value, a feature the browser provides, or one line in the event handler.
 
@@ -51,47 +50,6 @@ export interface Input {
 ```
 
 The same goes for attributes. `class`, `disabled`, `aria-*`, `tabindex` and which branch of an [`<if>`](../reference/core-tag.md#if--else) renders can all follow state directly.
-
-## Local State
-
-A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. Kept higher than that, state often ends up needing an effect to put it right.
-
-Consider a page builder with a "+" button above each block that opens an insert menu. A natural first version tracks the open menu by its position in the list.
-
-```marko
-export interface Input {
-  blocks: { id: string; text: string }[];
-}
-
-// ❌ BAD: one position for the whole list
-<let/openAt=-1>
-
-<for|block, i| of=input.blocks by="id">
-  <button onClick() { openAt = i }>+</button>
-  <if=openAt === i><insert-menu at=i/></if>
-  <p>${block.text}</p>
-</for>
-```
-
-This works until a block is added, removed or moved above the open menu. `openAt` still holds the old position, so the menu jumps to a different block. Patching that takes an effect that closes the menu whenever the blocks change, which also closes it on an edit to any other block.
-
-The open menu belongs to one block, so its state goes inside the [`<for>`](../reference/core-tag.md#for) body.
-
-```marko
-export interface Input {
-  blocks: { id: string; text: string }[];
-}
-
-<for|block, i| of=input.blocks by="id">
-  // ✅ GOOD: each block keeps its own `menuOpen`
-  <let/menuOpen=false>
-  <button onClick() { menuOpen = !menuOpen }>+</button>
-  <if=menuOpen><insert-menu at=i/></if>
-  <p>${block.text}</p>
-</for>
-```
-
-Keyed with `by=`, each `menuOpen` moves with its block, so changes elsewhere leave an open menu where it is and there is nothing to reset.
 
 ## Platform Features
 
