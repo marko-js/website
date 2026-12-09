@@ -60,46 +60,48 @@ The same goes for attributes. `class`, `disabled`, `aria-*`, `tabindex` and whic
 
 A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. For state that belongs to each item of a list, that means inside the [`<for>`](../reference/core-tag.md#for) body.
 
+Consider a list of reviews, each clamped to a few lines with a "Show more" button. Tracking which review is expanded with one value at the top is a common first attempt.
+
 ```marko
 export interface Input {
-  snippets: { id: string; code: string }[];
+  reviews: { id: string; author: string; text: string }[];
 }
 
 // ❌ BAD: one value at the top, compared against every item
-<let/copiedId=(null as string | null)>
+<let/expandedId=(null as string | null)>
 
-<for|snippet| of=input.snippets by="id">
-  <pre>${snippet.code}</pre>
-  <button async onClick() {
-    await navigator.clipboard.writeText(snippet.code);
-    copiedId = snippet.id;
-  }>
-    ${copiedId === snippet.id ? "Copied" : "Copy"}
-  </button>
+<for|review| of=input.reviews by="id">
+  <article>
+    <h3>${review.author}</h3>
+    <p class={ clamped: expandedId !== review.id }>${review.text}</p>
+    <button onClick() { expandedId = expandedId === review.id ? null : review.id }>
+      ${expandedId === review.id ? "Show less" : "Show more"}
+    </button>
+  </article>
 </for>
 ```
 
-This works, but every item now depends on shared bookkeeping. Once the item is its own tag, that value and a callback to change it must also be passed down. With the state inside the loop, each item simply has its own.
+Besides the bookkeeping, this changes the behavior: expanding one review collapses whichever one was open. And once the review is its own tag, that value and a callback to change it must be passed down too. With the state inside the loop, each review simply has its own.
 
 ```marko
 export interface Input {
-  snippets: { id: string; code: string }[];
+  reviews: { id: string; author: string; text: string }[];
 }
 
-<for|snippet| of=input.snippets by="id">
-  // ✅ GOOD: each snippet keeps its own `copied`
-  <let/copied=false>
-  <pre>${snippet.code}</pre>
-  <button async onClick() {
-    await navigator.clipboard.writeText(snippet.code);
-    copied = true;
-  }>
-    ${copied ? "Copied" : "Copy"}
-  </button>
+<for|review| of=input.reviews by="id">
+  // ✅ GOOD: each review keeps its own `showFull`
+  <let/showFull=false>
+  <article>
+    <h3>${review.author}</h3>
+    <p class={ clamped: !showFull }>${review.text}</p>
+    <button onClick() { showFull = !showFull }>
+      ${showFull ? "Show less" : "Show more"}
+    </button>
+  </article>
 </for>
 ```
 
-Keyed with `by=`, each `copied` stays with its snippet when the list is reordered. State only needs to move up when a parent actually shares it.
+Keyed with `by=`, each `showFull` stays with its review when the list is reordered. State only needs to move up when a parent actually shares it.
 
 ## Platform Features
 
