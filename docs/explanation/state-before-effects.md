@@ -111,7 +111,7 @@ static const ALIGNMENTS = ["start", "center", "end"];
 </div>
 ```
 
-The next button exists before the update, so it is focused in the handler, and its `tabindex` follows once the update is applied. Values derived from `align` are [stale](../reference/reactivity.md#stale-derived-values) for the rest of the handler, so the index is computed from `align` itself.
+The next button exists before the update, so it is focused in the handler, and its `tabindex` follows once the update is applied. Waiting for the update with `setTimeout` or `requestAnimationFrame` before focusing is never needed: an element already on the page can be focused immediately, and one the update adds focuses itself, as in [Mount Effects](#mount-effects). Values derived from `align` are [stale](../reference/reactivity.md#stale-derived-values) for the rest of the handler, so the index is computed from `align` itself.
 
 > [!WARNING]
 > Setting a flag in the handler and reading it in a `<script>` after the next render (often with a `void align;` line so the script re-runs) delays work the handler could do itself. It also re-runs whenever anything else the script reads changes.
@@ -133,6 +133,11 @@ An element that is not on the page yet cannot be focused by the handler that add
 ```
 
 The script reads only the element reference, which does not make it re-run, so it runs once each time the textarea is added.
+
+> [!WARNING]
+> The `<if>` around the script is what adds the textarea. Wrapping a script in an `<if>` on a "focus this" value, beside an element that is already on the page, is the handler's work done late: focus that element in the handler instead.
+
+<!---->
 
 > [!NOTE]
 > The `autofocus` attribute only applies to elements present when the page loads, or inside a dialog or popover as it opens. An element added later needs a mount effect like this one.
