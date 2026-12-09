@@ -70,8 +70,8 @@ export interface Input {
 
 <for|snippet| of=input.snippets by="id">
   <pre>${snippet.code}</pre>
-  <button onClick() {
-    navigator.clipboard.writeText(snippet.code);
+  <button async onClick() {
+    await navigator.clipboard.writeText(snippet.code);
     copiedId = snippet.id;
   }>
     ${copiedId === snippet.id ? "Copied" : "Copy"}
@@ -90,8 +90,8 @@ export interface Input {
   // ✅ GOOD: each snippet keeps its own `copied`
   <let/copied=false>
   <pre>${snippet.code}</pre>
-  <button onClick() {
-    navigator.clipboard.writeText(snippet.code);
+  <button async onClick() {
+    await navigator.clipboard.writeText(snippet.code);
     copied = true;
   }>
     ${copied ? "Copied" : "Copy"}
