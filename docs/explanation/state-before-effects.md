@@ -93,7 +93,6 @@ The state belongs to each review, so it goes inside the [`<for>`](../reference/c
 
 ```marko
 export interface Input {
-  productId: string;
   reviews: { id: string; author: string; text: string }[];
 }
 
@@ -110,7 +109,7 @@ export interface Input {
 </for>
 ```
 
-Because the loop is keyed with `by=`, each `showFull` belongs to one review. Another product's reviews arrive with fresh state, so there is nothing to reset, and expanding one review no longer collapses another.
+Because the loop is keyed with `by=`, each `showFull` belongs to one review. Another product's reviews have different ids, so they arrive with fresh state: the template no longer needs to know which product it shows, there is nothing to reset, and expanding one review no longer collapses another.
 
 State that isn't tied to a list item can't move into a loop, but the same idea applies: record which input the state was set for, and derive whether it still applies. A size picker that starts over for each product needs no reset effect either.
 
