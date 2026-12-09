@@ -72,6 +72,7 @@ https://markojs.com/playground#index.marko=%3Clet%2Fcount%3D0%3E%0A%3Cbutton%20o
 - [Serializable State](/docs/explanation/serializable-state.md): State serialization
 - [Patch Protocol](/docs/explanation/patch-protocol.md): Server-driven patches for persisted pages (coming soon)
 - [Let vs Const](/docs/explanation/let-vs-const.md): Reactive declarations
+- [State Before Effects](/docs/explanation/state-before-effects.md): Using state, platform features and handlers before effects
 - [Optimizing Performance](/docs/explanation/optimizing-performance.md): Performance optimization
 
 ## Reference
