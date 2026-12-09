@@ -56,20 +56,15 @@ The same goes for attributes. `class`, `disabled`, `aria-*`, `tabindex` and whic
 
 A [`<let>`](../reference/core-tag.md#let) belongs in the lowest tag that reads it. Kept higher than that, state often ends up needing an effect to put it right.
 
-Consider a page builder with a "+" button above each block that opens an insert menu. Tracking the open menu by position works until blocks are added, removed or reordered: the position then points at a different block. The usual fix is an effect that closes the menu whenever the blocks change.
+Consider a page builder with a "+" button above each block that opens an insert menu. A natural first version tracks the open menu by its position in the list.
 
 ```marko
 export interface Input {
   blocks: { id: string; text: string }[];
 }
 
+// ❌ BAD: one position for the whole list
 <let/openAt=-1>
-
-// ❌ BAD: closing the menu whenever the blocks change
-<script>
-  void input.blocks;
-  openAt = -1;
-</script>
 
 <for|block, i| of=input.blocks by="id">
   <button onClick() { openAt = i }>+</button>
@@ -78,7 +73,7 @@ export interface Input {
 </for>
 ```
 
-The `void input.blocks;` line is only there to make the effect re-run, and it closes the menu on any change, even an edit to another block's text.
+This works until a block is added, removed or moved above the open menu. `openAt` still holds the old position, so the menu jumps to a different block. Patching that takes an effect that closes the menu whenever the blocks change, which also closes it on an edit to any other block.
 
 The open menu belongs to one block, so its state goes inside the [`<for>`](../reference/core-tag.md#for) body.
 
