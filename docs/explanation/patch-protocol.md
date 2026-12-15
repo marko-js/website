@@ -213,7 +213,7 @@ If a patch creates the `<if>` with a `start` of `0`, `sizes.indexOf(size)` is `-
 
 When a navigation reaches a [`<try>`](../reference/core-tag.md#try) showing its `@catch`, another server error replaces the catch. Local state inside the catch resets. A navigation that skips the `<try>` leaves it as it was.
 
-On success the page restores the body in place if the client can render it, has kept its HTML from a previous patch, or receives its HTML in the patch. A direct `POST` supplies any missing markup to preserve the form result. For a `GET` without either source, the router loads the document once the body succeeds. That load resets state across the page, including edits outside the `<try>`.
+On success the page restores the body in place if the client can render it, has kept its HTML from a previous patch, or receives its HTML in the patch. A direct `POST` supplies any missing markup to preserve the form result. If a `GET` succeeds and the page still needs the body’s HTML, the router loads the document. That load resets state across the page, including edits outside the `<try>`.
 
 If the server catches a rejection for a promise the page itself settles, the page keeps the matching `@catch` if it is already visible. Otherwise the router loads the document.
 
