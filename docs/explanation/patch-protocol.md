@@ -29,7 +29,7 @@ export default defineConfig({
 
 The option compiles every template to answer navigations with patches and installs the client router on each page. It needs a Marko release with patch support.
 
-After a deploy, the new build declines patch requests from the earlier build before running any handlers. The browser loads the destination of a link or a `GET` form as a document, or submits a `POST` form again.
+After a deploy, Marko Run's server declines patch requests from the earlier build before running any handlers. With a static build, the router detects the change on the client. The browser loads the destination of a link or a `GET` form as a document, or submits a `POST` form again.
 
 While patches are experimental, Marko Run's `patches` option is the supported way to use them.
 
@@ -42,7 +42,7 @@ A handled navigation requests the page's patch, at its path with a final `!` (`/
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - A link or form whose answer redirects within the application applies the page it redirects to as a patch, scrolled to the fragment the redirect names, and records one history entry at the final URL. A redirect to another origin loads as a document. A `307` or `308` keeps the form's method and body, which the router's request follows itself, so it loses the fragment it names.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- Back and forward can reuse up to ten recent responses without a request, regardless of the route's `cache-control`. When a `POST` updates the page, as after a sign-out, earlier responses are cleared. Going back to a page from before the change requests it again. The result of the `POST` itself can be reused.
+- Back and forward can reuse up to ten recent responses without a request, regardless of the route's `cache-control`. When a `POST` updates the page, as after a sign-out, earlier responses are cleared. Going back to a page from before the change requests it again. Going back to the entry the `POST` landed on can reuse its result.
 - Back from the page a form posted to its own URL shows the page the form was on.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
