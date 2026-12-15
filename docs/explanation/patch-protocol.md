@@ -211,7 +211,11 @@ If a patch creates the `<if>` with a `start` of `0`, `sizes.indexOf(size)` is `-
 
 ### Caught Errors
 
-Once a [`<try>`](../reference/core-tag.md#try) shows its `@catch`, a navigation that would render its body again loads the URL as a document. A rejection the server catches for a promise the page itself settles, where the page does not show that `@catch`, also loads the document.
+When a navigation reaches a [`<try>`](../reference/core-tag.md#try) showing its `@catch`, another server error replaces the catch. Local state inside the catch resets. A navigation that skips the `<try>` leaves it as it was.
+
+On success the page restores the body in place if the client can render it, has kept its HTML from a previous patch, or receives its HTML in the patch. A direct `POST` supplies any missing markup to preserve the form result. For a `GET` without either source, the router loads the document once the body succeeds. That load resets state across the page, including edits outside the `<try>`.
+
+If the server catches a rejection for a promise the page itself settles, the page keeps the matching `@catch` if it is already visible. Otherwise the router loads the document.
 
 ### Stylesheets
 
@@ -245,7 +249,7 @@ When a patch updates the submitted form, its uncontrolled fields take the defaul
 
 ### Lost Form Results
 
-When the router starts reading a `POST`'s patch but cannot apply it, for example under a Content Security Policy that blocks its scripts, after a caught `<try>`, past the nesting limit or across a root layout switch, the router loads a document instead. A `POST` that redirected loads the page it redirected to. A `POST` answered with its page in place, such as a form showing its validation errors, loads the form's URL, and the page that `POST` rendered is lost, since loading it again would post again. A `303` redirect to a page that reads the result from the session lets the browser retrieve it with a `GET`.
+When the router starts reading a `POST`'s patch but cannot apply it, for example under a Content Security Policy that blocks its scripts, past the nesting limit or across a root layout switch, the router loads a document instead. A `POST` that redirected loads the page it redirected to. A `POST` answered with its page in place, such as a form showing its validation errors, loads the form's URL, and the page that `POST` rendered is lost, since loading it again would post again. A `303` redirect to a page that reads the result from the session lets the browser retrieve it with a `GET`.
 
 ### Browser Behaviors
 
