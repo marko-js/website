@@ -23,7 +23,8 @@ html {
   }
 
   &::backdrop {
-    background: rgba(0, 0, 0, 0.4);
+    background: none;
+    backdrop-filter: blur(12px) brightness(0.8);
   }
 }
 
