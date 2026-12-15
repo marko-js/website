@@ -215,7 +215,9 @@ When a navigation reaches a [`<try>`](../reference/core-tag.md#try) showing its 
 
 When the server renders a catch and the page needs the body's HTML, the next patch request names the missing shell. The server sends it when it reaches that body. For example, a failed search can show an error and the next search can restore the results without losing edits outside the `<try>`. A page that can render the body or already holds its shell can restore it directly. A direct `POST` includes any missing markup to preserve the form result.
 
-While the body is pending, its `@placeholder` replaces the catch. Without a placeholder that region stays empty. If the page still needs markup when a `GET` succeeds, the router loads the document. This can happen after a client error or when Back reuses a patch saved before the error. A document load resets state across the page, including edits outside the `<try>`.
+During in-place recovery, the page shows the `@placeholder` while the body is pending. Without a placeholder that region stays empty.
+
+If the page needs markup that the patch omits, the catch stays visible while the request is pending. When the `GET` succeeds, the router loads the document. This can happen after a client error or when Back reuses a patch saved before the error. A document load resets state across the page, including edits outside the `<try>`.
 
 If the server catches a rejection for a promise the page itself settles, the page keeps the matching `@catch` if it is already visible. Otherwise the router loads the document.
 
