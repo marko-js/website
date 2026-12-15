@@ -42,12 +42,14 @@ A handled navigation requests the page's patch, at its path with a final `!` (`/
 - The document title and the route's [`+meta`](../marko-run/file-based-routing.md#meta) update with the page.
 - A link or form whose answer redirects within the application applies the page it redirects to as a patch, scrolled to the fragment the redirect names, and records one history entry at the final URL. A redirect to another origin loads as a document. A `307` or `308` keeps the form's method and body, which the router's request follows itself, so it loses the fragment it names.
 - Back and forward restore the scroll position of the entry being visited. A new entry starts at the top, or at the element its fragment names.
-- The router keeps up to ten recent responses in memory for Back and Forward, regardless of the route's `cache-control`.
-- When a `POST` updates the page or the router follows its redirect, the router clears all earlier responses. For example, going Back after signing out requests the earlier page again. Going Forward can reuse the sign-out result. A `204` or `205` leaves the saved responses in place.
-- Back from the page a form posted to its own URL shows the page the form was on.
+- Back and Forward can reuse up to ten completed responses in memory, regardless of the route's `cache-control`. Entries for different fragments of a page share its response and keep their own scroll positions.
+- After a `POST`, Back can restore the page the form was on, even when the form posts to its own URL or redirects. Forward can restore the result without submitting the form again.
 - The link or button that started a navigation gives up focus, as with a document load. Focus inside a field stays, and an `autofocus` control on the new page takes focus once.
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
 - A `204` or `205` response leaves the page as it is.
+
+> [!CAUTION]
+> Back can show information from before a sign-out or account switch. Use `rel="external"` on the form to leave the navigation to the browser. The browser can also [restore an earlier page](https://web.dev/articles/bfcache#update_stale_or_sensitive_data_after_bfcache_restore).
 
 A handler can render a page or redirect to one. The router applies a patch even when the page shows validation errors or renders [`+404` or `+500`](../marko-run/file-based-routing.md#special-files). A `+500` page lets the application show an error when a handler throws.
 
