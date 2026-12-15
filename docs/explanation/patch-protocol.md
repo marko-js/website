@@ -65,13 +65,13 @@ Once the router starts reading a patch, a failure to apply it loads the destinat
 
 ## Patch Requests
 
-The router sends each patch request with an `x-marko-patch` header naming the page's build and the shells the page already holds. Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch for a page that holds nothing.
+The router sends each patch request with an `x-marko-patch` header naming the page's build, the shells it holds and any shells it needs to restore a [caught error](#caught-errors). Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch for a page that holds nothing.
 
 Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load or embed of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, and Marko Run's server answers it with the page at that path rather than a patch. And Marko Run's server sends every patch with `Cross-Origin-Resource-Policy: same-origin`, which keeps the browser from handing a patch to another site's page.
 
 ## Caching
 
-A patch carries its route's `cache-control`, as the page's document does, and `private, no-store` where the route sets none. Where the route sets one and the request names shells the page already holds, the patch also varies on the `x-marko-patch` request header, since its body depends on them.
+A patch uses the route's `cache-control`. If the route sets that header, the response also varies on `x-marko-patch` from the first request. This keeps a cache from serving an earlier patch to a page that now needs a missing shell. The default is `private, no-store`.
 
 ## Shared Layouts
 
@@ -213,7 +213,9 @@ If a patch creates the `<if>` with a `start` of `0`, `sizes.indexOf(size)` is `-
 
 When a navigation reaches a [`<try>`](../reference/core-tag.md#try) showing its `@catch`, another server error replaces the catch. Local state inside the catch resets. A navigation that skips the `<try>` leaves it as it was.
 
-On success the page restores the body in place if the client can render it, has kept its HTML from a previous patch, or receives its HTML in the patch. A direct `POST` supplies any missing markup to preserve the form result. If a `GET` succeeds and the page still needs the body’s HTML, the router loads the document. That load resets state across the page, including edits outside the `<try>`.
+When the server renders a catch and the page needs the body's HTML, the next patch request names the missing shell. The server sends it when it reaches that body. For example, a failed search can show an error and the next search can restore the results without losing edits outside the `<try>`. A page that can render the body or already holds its shell can restore it directly. A direct `POST` includes any missing markup to preserve the form result.
+
+While the body is pending, its `@placeholder` replaces the catch. Without a placeholder that region stays empty. If the page still needs markup when a `GET` succeeds, the router loads the document. This can happen after a client error or when Back reuses a patch saved before the error. A document load resets state across the page, including edits outside the `<try>`.
 
 If the server catches a rejection for a promise the page itself settles, the page keeps the matching `@catch` if it is already visible. Otherwise the router loads the document.
 
