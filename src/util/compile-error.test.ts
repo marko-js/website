@@ -1,35 +1,36 @@
 import { expect, test } from "vitest";
 
-import { attachErrorFile, normalizeErrors, parseError } from "./compile-error";
+import { normalizeErrors, parseError } from "./compile-error";
 import { rootDir } from "./workspace/fs";
-
-/** Shaped like the `CompileError` the Marko compiler raises. */
-function compileError(
-  label: string,
-  loc: {
-    start: { line: number; column: number };
-    end?: { line: number; column: number };
-  },
-  message = "",
-) {
-  return Object.assign(new Error(message), {
-    name: "CompileError",
-    label,
-    loc,
-  });
-}
 
 const FILE = `${rootDir}index.marko`;
 
+interface Loc {
+  start: { line: number; column: number };
+  end?: { line: number; column: number };
+}
+
+/** Shaped like the `CompileError` `@marko/compiler/core` raises. */
+function compileError(...diagnostics: [label: string, loc: Loc][]) {
+  return Object.assign(new Error(diagnostics[0][0]), {
+    name: "CompileError",
+    id: FILE,
+    diagnostics: diagnostics.map(([label, loc]) => ({
+      type: "error",
+      label,
+      file: FILE,
+      loc,
+      fix: false,
+    })),
+  });
+}
+
 test("reads position and message off the error rather than its frame text", () => {
   const files = { [FILE]: "<div>\n<span>\n" };
-  const err = attachErrorFile(
-    compileError('Missing ending "span" tag', {
-      start: { line: 2, column: 0 },
-      end: { line: 2, column: 6 },
-    }),
-    FILE,
-  );
+  const err = compileError([
+    'Missing ending "span" tag',
+    { start: { line: 2, column: 0 }, end: { line: 2, column: 6 } },
+  ]);
 
   const [parsed] = normalizeErrors([err], files);
   expect(parsed.message).toBe('Missing ending "span" tag');
@@ -46,13 +47,10 @@ test("keeps the diagnostic when the source is indented with tabs", () => {
   // The frame text Babel emits preserves tabs in the caret row, which the
   // string parser could not match -- message and caret were both dropped.
   const files = { [FILE]: "\t\t<log/>\n" };
-  const err = attachErrorFile(
-    compileError("Line has extra indentation at the beginning", {
-      start: { line: 1, column: 2 },
-      end: { line: 1, column: 2 },
-    }),
-    FILE,
-  );
+  const err = compileError([
+    "Line has extra indentation at the beginning",
+    { start: { line: 1, column: 2 }, end: { line: 1, column: 2 } },
+  ]);
 
   const [parsed] = normalizeErrors([err], files);
   expect(parsed.message).toBe("Line has extra indentation at the beginning");
@@ -64,22 +62,17 @@ test("keeps the diagnostic when the source is indented with tabs", () => {
   expect(errorRow?.code[errorRow.marker!.start]).toBe("<");
 });
 
-test("gives each error in an aggregate its own entry", () => {
+test("gives each of a compile's errors its own entry", () => {
   const files = { [FILE]: "<input content=x>\n<textarea content=y/>\n" };
-  const aggregate = Object.assign(new Error(""), {
-    name: "CompileErrors",
-    errors: [
-      compileError("input cannot have content", {
-        start: { line: 1, column: 7 },
-      }),
-      compileError("textarea takes content from its body", {
-        start: { line: 2, column: 10 },
-      }),
+  const err = compileError(
+    ["input cannot have content", { start: { line: 1, column: 7 } }],
+    [
+      "textarea takes content from its body",
+      { start: { line: 2, column: 10 } },
     ],
-  });
-  attachErrorFile(aggregate, FILE);
+  );
 
-  const parsed = normalizeErrors([aggregate], files);
+  const parsed = normalizeErrors([err], files);
   expect(parsed).toHaveLength(2);
   expect(parsed.map((p) => p.frame?.line)).toEqual([1, 2]);
 });

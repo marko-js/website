@@ -1,3 +1,4 @@
+import { resolveVirtualFile } from "@marko/compiler/core";
 import init, { transform } from "lightningcss-wasm";
 import type { Plugin } from "@rollup/browser";
 import { ConcatSourceMap } from "./concat-sourcemaps";
@@ -30,7 +31,8 @@ export function cssPlugin({ browser }: CSSPluginOptions): Plugin {
   if (browser) {
     return {
       name: "css",
-      async transform(rawCode, id) {
+      async transform(rawCode, request) {
+        const id = resolveVirtualFile(request)?.filename ?? request;
         if (id.endsWith(".css")) {
           let { code, jsCode } = hoistImports(rawCode);
           let map = this.getCombinedSourcemap();
@@ -122,7 +124,8 @@ export function cssPlugin({ browser }: CSSPluginOptions): Plugin {
 
   return {
     name: "css",
-    async transform(rawCode, id) {
+    async transform(rawCode, request) {
+      const id = resolveVirtualFile(request)?.filename ?? request;
       if (id.endsWith(".css")) {
         let { code, jsCode } = hoistImports(rawCode);
         if (id.endsWith(".module.css")) {

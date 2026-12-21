@@ -84,6 +84,8 @@ https://markojs.com/playground#index.marko=%3Clet%2Fcount%3D0%3E%0A%3Cbutton%20o
 - [TypeScript](/docs/reference/typescript.md): TypeScript integration
 - [Concise Syntax](/docs/reference/concise-syntax.md): Alternative compact syntax
 - [Template API](/docs/reference/template.md): Template rendering API
+- [Compiler API](/docs/reference/compiler.md): Compiling templates, entries, assets, and generated modules
+- [Compiler Project API](/docs/reference/compiler-project.md): Shared tag discovery, lookups, and watch invalidation
 
 ## Marko Run
 

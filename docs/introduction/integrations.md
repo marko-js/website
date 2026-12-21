@@ -24,6 +24,8 @@ For projects that _aren't_ using Marko Run, the following options are available.
 - [Rollup](https://github.com/marko-js/rollup)
 - [Lasso](https://github.com/lasso-js/lasso-marko)
 
+Custom build tools and plugins can integrate directly through the [Compiler API](../reference/compiler.md).
+
 ## Testing
 
 Marko supports most test runners, through [`@marko/testing-library`](https://github.com/marko-js/testing-library). The official examples use [Vitest](https://vitest.dev/), but [Jest](https://jestjs.io/), [Mocha](https://mochajs.org/), and a variety of other testing frameworks may also be used.

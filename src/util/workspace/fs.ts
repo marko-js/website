@@ -35,9 +35,21 @@ export class FileSystem {
   }
 }
 
+/** `request` joined to the directory of the file `from`, as a bundler resolves it. */
+export function resolveRelative(from: string, request: string) {
+  const parts = from.split("/");
+  parts.pop();
+  for (const part of request.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part && part !== ".") parts.push(part);
+  }
+  return parts.join("/");
+}
+
 class Stat {
   #isFile: boolean;
-  mtime = 1;
+  mtimeMs = 1;
+  ctimeMs = 1;
   constructor(isFile: boolean) {
     this.#isFile = isFile;
   }

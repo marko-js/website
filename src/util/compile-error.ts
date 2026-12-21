@@ -60,6 +60,14 @@ interface ErrorMeta {
   filename?: unknown;
   id?: unknown;
   errors?: unknown;
+  diagnostics?: unknown;
+}
+
+/** One of the errors a Marko `CompileError` holds. */
+interface Diagnostic {
+  label: string;
+  file: string;
+  loc: unknown;
 }
 
 interface NormalLoc {
@@ -70,8 +78,8 @@ interface NormalLoc {
 }
 
 /**
- * Flattens aggregates and normalizes each error. Marko raises `CompileErrors`
- * holding one `CompileError` per diagnostic, and each deserves its own card.
+ * Flattens aggregates and normalizes each error. Marko raises a `CompileError`
+ * holding every diagnostic of the compile, and each deserves its own card.
  */
 export function normalizeErrors(
   errors: readonly unknown[],
@@ -87,28 +95,28 @@ function collectError(
   files: Record<string, string>,
   out: ParsedError[],
 ) {
-  const children = (err as ErrorMeta | undefined)?.errors;
+  const meta = err as ErrorMeta | undefined;
+  const children = meta?.errors;
+  const diagnostics = meta?.diagnostics;
   if (Array.isArray(children) && children.length) {
     for (const child of children) collectError(child, files, out);
+  } else if (Array.isArray(diagnostics) && diagnostics.length) {
+    for (const { label, file, loc } of diagnostics as Diagnostic[]) {
+      out.push(
+        parseError(
+          Object.assign(new Error(label), {
+            name: errorName(err),
+            label,
+            loc,
+            filename: file,
+          }),
+          files,
+        ),
+      );
+    }
   } else {
     out.push(parseError(err, files));
   }
-}
-
-/**
- * Records the file a compile error came from. `CompileError` carries `loc` and
- * `label` but not its filename, and the copy in the message is relativized
- * against a cwd the playground does not have.
- */
-export function attachErrorFile<T>(err: T, file: string): T {
-  const meta = err as ErrorMeta;
-  if (meta && typeof meta === "object") {
-    if (Array.isArray(meta.errors)) {
-      for (const child of meta.errors) attachErrorFile(child, file);
-    }
-    if (meta.filename === undefined) meta.filename = file;
-  }
-  return err;
 }
 
 /**
