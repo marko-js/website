@@ -19,6 +19,7 @@ export function mainPlugin({
 }: MainPluginOptions): Plugin {
   const rollupFS: RollupFsModule = {
     appendFile: unsupported,
+    chmod: unsupported,
     copyFile: unsupported,
     lstat: unsupported,
     mkdir: unsupported,
@@ -31,7 +32,7 @@ export function mainPlugin({
     },
     realpath: unsupported,
     rename: unsupported,
-    rmdir: unsupported,
+    rm: unsupported,
     async stat(path) {
       return fs.statSync(path) as any;
     },

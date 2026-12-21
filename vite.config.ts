@@ -21,13 +21,13 @@ export default defineConfig({
       },
     },
   },
-  build: {
-    rollupOptions: {
-      external: ["browserslist"],
-    },
-  },
   resolve: {
     alias: [
+      // Omit Babel's optional target data from the playground bundle.
+      {
+        find: "browserslist",
+        replacement: path.resolve("./shim/browserslist.cjs"),
+      },
       // marko/translator uses `node:path` which must be shimmed for browser environments.
       // The shim re-exports from path-browserify. Named exports are bound from the default
       // so they work in both Rollup (build) and Vite's SSR module runner (dev).
