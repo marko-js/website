@@ -3738,162 +3738,257 @@ Server and browser builds must agree on the value, so it belongs in the bundler 
 
 # Compiler API
 
-The `@marko/compiler` package compiles `.marko` templates into JavaScript modules. The [bundler integrations](../introduction/integrations.md#bundlers) call it for every template, so applications rarely use it directly. It is the API for building a bundler integration, a test transform, or other tooling around Marko templates.
+The `@marko/compiler/core` entry compiles Marko templates into server and browser JavaScript modules, runnable entries, and virtual files.
+
+[Bundler integrations](../introduction/integrations.md#bundlers) handle compilation for applications, while `@marko/compiler/core` targets bundler plugins, test runners, and custom build tools that coordinate asset linking and file watching. Install `@marko/compiler` alongside the matching Marko runtime package.
+
+For standalone tag discovery, directory lookups, and file-change tracking without loading the transform pipeline, use [`@marko/compiler/project`](./compiler-project.md).
 
 ```js
-import * as compiler from "@marko/compiler";
+import { Compiler } from "@marko/compiler/core";
 
-const { code, map } = await compiler.compileFile("./src/card.marko", {
+const compiler = new Compiler();
+const html = await compiler.compile("src/pages/catalog.marko");
+const dom = await compiler.compile("src/pages/catalog.marko", {
   output: "dom",
+});
+```
+
+## `new Compiler()`
+
+Construct a `Compiler` directly with combined options for a standalone build, or attach one to an existing [`Project`](./compiler-project.md) to share tag discovery and invalidation across compilers.
+
+```js
+import { Project } from "@marko/compiler/project";
+import { Compiler } from "@marko/compiler/core";
+
+// Standalone compiler with its own project available as `standalone.project`.
+const standalone = new Compiler({ sourceMaps: true });
+
+// Multiple compilers sharing one project for discovery and watch invalidation.
+const project = new Project();
+const devCompiler = new Compiler(project, {
+  optimize: false,
   sourceMaps: true,
 });
-```
-
-## Compile Functions
-
-Each compile function has an asynchronous form and a synchronous `*Sync` form with the same arguments.
-
-### `compile(src, filename, options)`
-
-| Parameter  | Details                                                        |
-| :--------- | :------------------------------------------------------------- |
-| `src`      | The template source as a string                                |
-| `filename` | The template's path, used to resolve tags, imports and its id  |
-| `options`  | Optional [options](#options) that override the configured ones |
-
-Returns a `Promise` of the [compile result](#compile-result). `compileSync(src, filename, options)` returns the result directly.
-
-The `filename` does not need to exist on disk, which suits sources a bundler holds in memory. Tag discovery and relative imports resolve from its directory.
-
-```js
-import { compileSync } from "@marko/compiler";
-
-const { code } = compileSync(
-  "<p>Order #${input.orderId} has shipped</p>",
-  "/app/src/tags/shipping-notice.marko",
-);
-```
-
-### `compileFile(filename, options)`
-
-Reads `filename` through the [`fileSystem`](#filesystem) option, then compiles it as `compile` does. `compileFileSync(filename, options)` is the synchronous form.
-
-## Compile Result
-
-| Property | Details                                                                                 |
-| :------- | :-------------------------------------------------------------------------------------- |
-| `code`   | The compiled JavaScript, or `null` when [`code`](#code) is `false`                      |
-| `map`    | The source map when [`sourceMaps`](#sourcemaps) is `true` or `"both"`, otherwise `null` |
-| `ast`    | The final Babel AST when [`ast`](#ast) is `true`, otherwise `null`                      |
-| `meta`   | Metadata gathered while compiling the template                                          |
-
-### Metadata
-
-| Property       | Details                                                                                                    |
-| :------------- | :--------------------------------------------------------------------------------------------------------- |
-| `id`           | The template's id, shared by its server and browser output                                                 |
-| `watchFiles`   | Files other than the template that affected the output, such as `marko.json` files, for a bundler to watch |
-| `analyzedTags` | Templates whose analysis this template used, which invalidate it when they change                          |
-| `diagnostics`  | Errors, warnings, deprecations and suggestions, each with a `type`, a `label` and a source `loc`           |
-| `api`          | The component API the template uses, `"tags"` or `"class"`                                                 |
-
-### Errors
-
-A template that fails to compile throws a `CompileError`. Its `message` carries the file position and a code frame, so logging the error shows where it occurred. Integrations that print errors in their own format read its other properties.
-
-| Property   | Details                                                    |
-| :--------- | :--------------------------------------------------------- |
-| `label`    | The error text without position or code frame              |
-| `loc`      | The source range, with `start` and `end` lines and columns |
-| `frame`    | The code frame                                             |
-| `filename` | The template the error belongs to                          |
-
-When a template has several errors, a single `CompileErrors` is thrown with the individual `CompileError`s in its `errors` array.
-
-## Configuration
-
-`configure(options)` sets the default [options](#options) for every later compile. Each call replaces the defaults from the previous one. Options passed to a compile function override the configured defaults for that call only.
-
-```js
-import * as compiler from "@marko/compiler";
-
-compiler.configure({ sourceMaps: true, modules: "cjs" });
-
-// Compiled with `sourceMaps: true` and `modules: "esm"`.
-const result = await compiler.compileFile("./src/receipt.marko", {
-  modules: "esm",
+const prodCompiler = new Compiler(project, {
+  optimize: true,
 });
 ```
 
-The `MARKO_CONFIG` environment variable, when set to a JSON object, provides the initial defaults.
+| Signature                               | Details                                                                                                                                          |
+| :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Compiler(options?)`                | Creates a standalone compiler with its own [`Project`](./compiler-project.md), exposed as `compiler.project`. Accepts output and project options |
+| `new Compiler(project, outputOptions?)` | Attaches a compiler to an existing [`Project`](./compiler-project.md). Accepts [output options](#compiler-options) only                          |
 
-## Options
+Construct `Project` and `Compiler` from the same installation of `@marko/compiler`. A single `Compiler` reuses template analysis across HTML, DOM, entry, and module-format outputs, while separate compilers sharing a `Project` keep their own analysis caches and generated files.
 
-### `output`
+## Compilation Methods
 
-| Value       | Output                                                               |
-| :---------- | :------------------------------------------------------------------- |
-| `"html"`    | Server output that renders HTML (the default)                        |
-| `"dom"`     | Browser output that renders and updates the DOM                      |
-| `"migrate"` | The template source after running migrations, without translating it |
-| `"source"`  | The template source as parsed, useful with [`ast`](#ast)             |
+### `compile()`
 
-A template compiled once with `"html"` and once with `"dom"` produces the server and browser halves of the same component. See [targeted compilation](../explanation/targeted-compilation.md).
+Compiles a template asynchronously and returns a `Promise` resolving to a [`CompileResult`](#compile-result).
 
-### `entry`
+| Parameter  | Details                                                                                                              |
+| :--------- | :------------------------------------------------------------------------------------------------------------------- |
+| `filename` | Path to the template, resolved from `compiler.project.root`. Used for tag discovery, relative imports, and module ID |
+| `options`  | Optional [compile options](#modules-and-entries) for this call                                                       |
 
-Compiles the template as an entry point instead of a plain module. Requires [`linkAssets`](#linkassets).
+Unless `source` is provided in `options`, `compile()` reads `filename` through the project's [`fileSystem`](./compiler-project.md#custom-filesystem). Template errors reject with a [`CompileError`](#compileerror), while filesystem and invalid-option errors propagate directly.
 
-| Value    | Entry                                                                                                                                        |
-| :------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| `"page"` | With `output: "html"`, the server entry that renders a page and writes its asset tags. With `output: "dom"`, the browser entry for that page |
-| `"load"` | With `output: "dom"`, the browser entry for a template imported [lazily](./lazy-loading.md)                                                  |
-
-### `linkAssets`
-
-Connects the server output to the browser assets a bundler builds. It belongs on every compile, server and browser alike.
-
-| Property  | Details                                                                                                                                                                                                                                                                                                                              |
-| :-------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `onAsset` | Called as `onAsset(kind, file, id)` when a server compile finds a page entry (`kind` is `"page"`) or a lazily imported template (`"load"`). Asset `id` needs a browser entry, built by compiling `file` with `output: "dom"` and `entry: kind`                                                                                       |
-| `runtime` | The module that server output imports to write asset tags. Every template imports it by this id, so it is usually absolute or virtual. It exports `flush($global, type, id)`, which returns the HTML tags for asset `id`: the render-blocking ones, such as stylesheets, when `type` is `"block"`, and the rest when it is `"defer"` |
-
-The server build compiles each page with `entry: "page"`, which reports the page, and each template it bundles with `output: "html"`, which reports the templates they load lazily. Each reported asset then gets a browser entry.
+Prefer `compile()` whenever the host can await it, since features requiring asynchronous host work use the asynchronous method.
 
 ```js
-/* build.js */
-import path from "node:path";
-import { compileFile } from "@marko/compiler";
+import { Compiler } from "@marko/compiler/core";
 
-const assets = new Map();
-const options = {
-  linkAssets: {
-    runtime: path.resolve("asset-runtime.js"),
-    onAsset(kind, file, id) {
-      assets.set(id, { kind, file });
-    },
-  },
-};
+const compiler = new Compiler({ root: "/srv/storefront" });
+const result = await compiler.compile("src/pages/invoices.marko");
+```
 
-const page = "./src/pages/checkout.marko";
-const entry = await compileFile(page, {
-  ...options,
-  output: "html",
-  entry: "page",
+### `compileSync()`
+
+Runs the same compilation synchronously on the calling thread and returns a [`CompileResult`](#compile-result) directly. Use `compileSync()` in synchronous hosts such as a CommonJS require hook.
+
+```js
+import { Compiler } from "@marko/compiler/core";
+
+const compiler = new Compiler({ root: "/srv/storefront" });
+const { code } = compiler.compileSync("src/tags/weather-banner.marko", {
+  modules: "cjs",
 });
-const template = await compileFile(page, { ...options, output: "html" });
+```
 
-for (const [id, { kind, file }] of assets) {
-  const browser = await compileFile(file, {
-    ...options,
-    output: "dom",
-    entry: kind,
+### `getRuntimeEntryFiles()`
+
+Returns the array of runtime entry module paths that compiled `"html"` or `"dom"` outputs import for this compiler's [`optimize`](#compiler-options) setting. Bundlers can pass these paths to dependency prebundling.
+
+| Parameter | Details                                 |
+| :-------- | :-------------------------------------- |
+| `output`  | Target environment, `"html"` or `"dom"` |
+
+```js
+const browserRuntimeFiles = compiler.getRuntimeEntryFiles("dom");
+```
+
+## Source Tools
+
+Editors, type checkers, and migration tools read and rewrite template source without producing JavaScript. Each of these methods is asynchronous and accepts `source` to work on unsaved text in place of the file on disk.
+
+### `analyze()`
+
+Runs every phase before translation and resolves with an object whose `diagnostics` array holds each problem found, errors included. A template that `compile()` would reject with a [`CompileError`](#compileerror) resolves here with that error's diagnostics.
+
+| Parameter  | Details                                              |
+| :--------- | :--------------------------------------------------- |
+| `filename` | Template path, resolved from `compiler.project.root` |
+| `options`  | Optional `{ source }` overriding the template text   |
+
+```js
+import { Compiler } from "@marko/compiler/core";
+
+const compiler = new Compiler();
+
+async function checkBuffer(filename, unsavedText) {
+  const { diagnostics } = await compiler.analyze(filename, {
+    source: unsavedText,
   });
-  // Bundle `browser.code`, then record the tags that load it under `id`.
+  return diagnostics.map(({ type, label, file, loc }) => ({
+    severity: type,
+    message: label,
+    file,
+    line: loc?.start.line,
+  }));
 }
 ```
 
-The runtime module reads the tags the build recorded.
+The compiler keeps each analysis until the template text or a file it read changes, so analyzing an unchanged template again is inexpensive. Report changed files to [`compiler.project.invalidate()`](./compiler-project.md#invalidate) as with compiles.
+
+### `migrate()`
+
+Prints a template as Marko source with its migrations applied, resolving with `{ code, diagnostics }`. Sections that fail to parse print as written.
+
+| Parameter  | Details                                                                                                         |
+| :--------- | :-------------------------------------------------------------------------------------------------------------- |
+| `filename` | Template path, resolved from `compiler.project.root`                                                            |
+| `options`  | Optional `{ source, applyFixes }`. `applyFixes` is a `Map` from a diagnostic's index to the value its fix takes |
+
+Without `applyFixes`, every automatic fix is applied. With it, only the listed fixes are applied, each keyed by the index of its diagnostic. Those indexes match the `diagnostics` that `analyze()` and `migrate()` return for the same source.
+
+```js
+async function applyAutomaticFixes(filename, source) {
+  const { diagnostics } = await compiler.migrate(filename, { source });
+  const applyFixes = new Map();
+  diagnostics.forEach((diagnostic, index) => {
+    if (diagnostic.fix === true) applyFixes.set(index, undefined);
+  });
+  return (await compiler.migrate(filename, { source, applyFixes })).code;
+}
+```
+
+### `stripTypes()`
+
+Prints a template as Marko source with its TypeScript removed and nothing migrated, resolving with `{ code, diagnostics }`. It rejects with a [`CompileError`](#compileerror) when a section fails to parse.
+
+| Parameter  | Details                                                              |
+| :--------- | :------------------------------------------------------------------- |
+| `filename` | Template path, resolved from `compiler.project.root`                 |
+| `options`  | Optional `{ source, rewriteRelativeImportExtensions }` for this call |
+
+Setting `rewriteRelativeImportExtensions` points each relative import of a `.ts`, `.mts`, or `.cts` file at the `.js`, `.mjs`, or `.cjs` file TypeScript emits for it, matching the TypeScript compiler option of the same name.
+
+```js
+const { code } = await compiler.stripTypes("src/tags/seat-map.marko", {
+  rewriteRelativeImportExtensions: true,
+});
+```
+
+## Modules and Entries
+
+Per-call compile options select whether `compile()` or `compileSync()` emits a template module or a runnable entry, choose the module format, or override template source text.
+
+| Option    | Default     | Details                                                                                                                     |
+| :-------- | :---------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `output`  | `"html"`    | Compiles a template module for the server (`"html"`) or browser (`"dom"`). Mutually exclusive with `entry`                  |
+| `entry`   | `undefined` | Compiles an entry point (`"server"`, `"client"`, or `"load"`). Mutually exclusive with `output`                             |
+| `modules` | `"esm"`     | Module format for this output and its generated scripts (`"esm"` or `"cjs"`). Subsequent calls default to `"esm"` again     |
+| `source`  | `undefined` | Overrides template source text for this single call. Imported templates continue reading through the project's `fileSystem` |
+
+Each `output` and `entry` value produces a distinct artifact for [targeted compilation](../explanation/targeted-compilation.md).
+
+| Mode              | Purpose                                                                                                                                                             |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `output: "html"`  | Server module exporting a template with [`render()`](./template.md#templaterenderinput). Also reports lazily imported child entries when `linkAssets` is set        |
+| `output: "dom"`   | Browser module exporting a template with [`mount()`](./template.md#templatemountinput-node-position) and client update logic                                        |
+| `entry: "server"` | Server page entry wrapping the template with [`linkAssets`](#linking-assets) flushing and recording its `"client"` entry in `result.entries`. Requires `linkAssets` |
+| `entry: "client"` | Browser page entry collecting interactive client modules and [assets](#built-in-assets) reachable from the page                                                     |
+| `entry: "load"`   | Browser entry for a [lazily loaded](./lazy-loading.md) template. Requires `linkAssets`                                                                              |
+
+```js
+import { Compiler } from "@marko/compiler/core";
+
+const compiler = new Compiler({
+  root: "/srv/storefront",
+  linkAssets: "virtual:marko-assets",
+});
+
+const serverEntry = await compiler.compile("src/pages/catalog.marko", {
+  entry: "server",
+});
+const serverModule = await compiler.compile("src/pages/catalog.marko");
+const clientEntry = await compiler.compile("src/pages/catalog.marko", {
+  entry: "client",
+});
+```
+
+Passing `source` overrides only the root template for that single call. To share unsaved edits across imported templates and multiple compiles, supply a custom [`fileSystem`](./compiler-project.md#custom-filesystem) reflecting those edits and report changed paths to [`project.invalidate()`](./compiler-project.md#invalidate).
+
+## Linking Assets
+
+The `linkAssets` option connects server rendering with browser bundles and [lazy loading](./lazy-loading.md). Set `linkAssets` to the module specifier (typically an absolute or virtual module ID) that server entries and lazy-loading server modules import.
+
+That module must export `flush($global, type, id)`.
+
+| Parameter | Type                      | Details                                                                                                                        |
+| :-------- | :------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| `$global` | `Record<string, unknown>` | The active render's [`$global`](./template.md#inputglobal) object                                                              |
+| `type`    | `"block" \| "defer"`      | `"block"` requests render-blocking HTML tags such as stylesheets. `"defer"` requests deferred HTML tags such as module scripts |
+| `id`      | `string`                  | Asset identifier matching `entry.id` from [`result.entries`](#compile-result)                                                  |
+
+`flush()` returns an HTML string containing the tags for that entry and type, or an empty string when none apply. Server renders flush blocking tags before deferred tags inside `<head>` or ahead of the first streamed chunk, and write lazy-loaded trigger scripts when a lazily imported tag renders.
+
+Compiling server outputs discovers every browser entry required by the build.
+
+1. Compiling a page with `{ entry: "server" }` emits `{ kind: "client", file, id }` in `result.entries`.
+2. Compiling a template as a server module emits `{ kind: "load", file, id }` in `result.entries` for each template imported with `with { load }`.
+3. For each recorded entry, compile `entry.file` with `{ entry: entry.kind }`, bundle the browser output, and store its blocking and deferred HTML tags in a manifest keyed by `entry.id`.
+
+When `linkAssets` is omitted, `result.entries` is empty and `with { load }` imports compile as eager imports. With `linkAssets` enabled, templates without `html`, `head`, or `body` elements also generate a fresh [`$global.renderId`](./template.md#globalrenderid) per render so multiple embeds can coexist in one document.
+
+```js
+/* build-assets.js */
+import path from "node:path";
+import { Compiler } from "@marko/compiler/core";
+
+const compiler = new Compiler({
+  linkAssets: path.resolve("asset-runtime.js"),
+});
+
+const pendingEntries = new Map();
+const page = "src/pages/dashboard.marko";
+
+const serverEntry = await compiler.compile(page, { entry: "server" });
+const serverModule = await compiler.compile(page);
+
+for (const item of [...serverEntry.entries, ...serverModule.entries]) {
+  pendingEntries.set(item.id, item);
+}
+
+for (const { kind, file, id } of pendingEntries.values()) {
+  const browserEntry = await compiler.compile(file, { entry: kind });
+  // Bundle `browserEntry.code` and write its `<link>` and `<script>` tags
+  // into `dist/asset-manifest.json` under `id`.
+}
+```
 
 ```js
 /* asset-runtime.js */
@@ -3904,112 +3999,582 @@ export function flush($global, type, id) {
 }
 ```
 
-### `resolveVirtualDependency`
+## Compiler Options
 
-A template can produce more than one module. Each `<style>` block becomes its own stylesheet, and some generated modules register values for the browser. The compiler calls `resolveVirtualDependency(filename, dep)` for each one and imports the path it returns.
+Output options configure `new Compiler(project, outputOptions)` and standalone `new Compiler(options)`. Standalone `new Compiler(options)` also accepts every [project option](./compiler-project.md#project-options) (`root`, `translator`, `fileSystem`, `taglibs`, and `immutablePackages`).
 
-| Parameter         | Details                                                |
-| :---------------- | :----------------------------------------------------- |
-| `filename`        | The template that produced the module                  |
-| `dep.virtualPath` | A suggested path, such as `./card.marko.css`           |
-| `dep.code`        | The module's contents                                  |
-| `dep.map`         | Its source map, when [`sourceMaps`](#sourcemaps) is on |
+| Option       | Type                                                | Default     | Details                                                                                                       |
+| :----------- | :-------------------------------------------------- | :---------- | :------------------------------------------------------------------------------------------------------------ |
+| `optimize`   | `boolean \| { knownTemplates?: readonly string[] }` | Environment | Compiles for production with the production runtime and shortened identifiers                                 |
+| `runtimeId`  | `string`                                            | `undefined` | Namespaces the page runtime global when multiple Marko runtimes share one document                            |
+| `sourceMaps` | `boolean`                                           | `false`     | Populates `result.map` on template module compiles and `file.map` on extracted files                          |
+| `linkAssets` | `string`                                            | `undefined` | Module specifier exporting [`flush($global, type, id)`](#linking-assets) for server entries and lazy loading  |
 
-The bundler serves the returned path with `dep.code`. A path that keeps the extension of `virtualPath` gets the bundler's usual handling for stylesheets and scripts. Without this option, `<style>` block contents are left out of the output.
+When `optimize` is omitted, `new Compiler()` reads the environment once at construction time. In browsers it defaults to `false`. In Node.js, a nonempty `MARKO_DEBUG` takes precedence (`"false"` or `"0"` enables `optimize`, while any other nonempty value disables it). When `MARKO_DEBUG` is unset or empty, `optimize` is enabled if `NODE_ENV` is nonempty and set to any value other than `"development"`, and defaults to `false` otherwise.
+
+`runtimeId` must start with a letter or underscore and contain only letters, numbers, and underscores. Server and browser builds must share the same `runtimeId`. See [`$global.runtimeId`](./template.md#globalruntimeid).
+
+### Production IDs
+
+Use `optimize: true` for independent builds, worker processes, and persistent caches, where deterministic hashed IDs let each process compile templates in any order.
+
+For shorter IDs, pass a fixed list of absolute template paths in `optimize.knownTemplates`. Use one compiler for the server and browser outputs so they share template analysis.
 
 ```js
 import path from "node:path";
+import { Compiler } from "@marko/compiler/core";
 
-const virtualModules = new Map();
+const knownTemplates = [
+  path.resolve("src/pages/catalog.marko"),
+  path.resolve("src/pages/dashboard.marko"),
+];
+const compiler = new Compiler({ optimize: { knownTemplates } });
 
-function resolveVirtualDependency(filename, { virtualPath, code, map }) {
-  const id = path.join(path.dirname(filename), "__virtual__", virtualPath);
-  virtualModules.set(id, { code, map });
-  return id;
+const page = knownTemplates[0];
+const html = await compiler.compile(page);
+const dom = await compiler.compile(page, { output: "dom" });
+```
+
+Each template's position in the list determines its ID. Templates outside the list use hashed IDs. Include the ordered list in persistent cache keys.
+
+### Built-in Assets
+
+When compiling `{ entry: "client" }`, Marko automatically carries side-effect imports from server-only templates whose extensions match standard stylesheets (`.css`, `.css.js`, `.css.mjs`, `.css.cjs`, `.css.ts`, `.css.mts`, `.css.cts`, `.less`, `.sass`, `.scss`, `.styl`, `.stylus`, `.pcss`, `.postcss`, `.sss`), images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.ico`, `.webp`, `.avif`), media (`.mp4`, `.webm`, `.ogg`, `.mp3`, `.wav`, `.flac`, `.aac`), and fonts (`.woff`, `.woff2`, `.eot`, `.ttf`, `.otf`).
+
+## Compile Result
+
+Every successful `compile()` and `compileSync()` call returns a `CompileResult` object.
+
+| Property            | Type                                                                | Details                                                                                                            |
+| :------------------ | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------- |
+| `code`              | `string`                                                            | Compiled JavaScript output                                                                                         |
+| `map`               | `SourceMap \| string \| null`                                       | Source map object or JSON string when `sourceMaps: true` on template module compiles. Entries always return `null` |
+| `api`               | `"tags" \| "class"`                                                 | Component API used by the compiled template                                                                        |
+| `diagnostics`       | `readonly Diagnostic[]`                                             | Warnings, deprecations, and suggestions reported during compilation                                                |
+| `dependencies`      | `Dependencies`                                                      | Opaque read record for file watching, visited with [`forEachDependency()`](#dependency-tracking)                   |
+| `files`             | `readonly VirtualFile[]`                                            | Every generated module imported directly or transitively by `code`                                                 |
+| `sideEffectImports` | `readonly string[]`                                                 | Requests imported for side effects alone, to preserve during tree shaking                                          |
+| `entries`           | `readonly { kind: "client" \| "load"; file: string; id: string }[]` | Browser entries required by this compile when [`linkAssets`](#linking-assets) is configured                        |
+
+When `sourceMaps: true`, a `SourceMap` object includes `version`, `sources`, `names`, `mappings`, and optional `file`, `sourceRoot`, and `sourcesContent` fields.
+
+## Diagnostics and Errors
+
+### `Diagnostic`
+
+Non-fatal messages appear in `result.diagnostics`, while fatal template errors appear in [`CompileError.diagnostics`](#compileerror).
+
+| Property | Type                                                                                         | Details                                                                                    |
+| :------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `type`   | `"error" \| "warning" \| "deprecation" \| "suggestion"`                                      | Severity classification. Match programmatically on `type` since message wording can change |
+| `label`  | `string`                                                                                     | Human-readable description of the diagnostic                                               |
+| `file`   | `string`                                                                                     | Absolute path of the template where the diagnostic originated                              |
+| `loc`    | `{ start: { line: number; column: number }; end: { line: number; column: number } } \| null` | 1-based line numbers and 0-based UTF-16 code-unit columns                                  |
+| `fix`    | `boolean \| DiagnosticFix`                                                                   | `true` when [`migrate()`](#migrate) fixes it automatically, or the choice its fix asks for |
+
+A `DiagnosticFix` describes the choice a fix needs before `migrate()` applies it. It is either `{ type: "confirm", message, initialValue? }` for a yes or no answer, or `{ type: "select", message, options, initialValue? }` for one of several `options`, each a `{ value, label? }` object.
+
+### `CompileError`
+
+When a template fails to parse, analyze, or translate, `compile()` rejects with (and `compileSync()` throws) a `CompileError` carrying fields aligned with bundler error reporting.
+
+| Property       | Type                                                          | Details                                                                                                                                          |
+| :------------- | :------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | `"CompileError"`                                              | Error class name                                                                                                                                 |
+| `message`      | `string`                                                      | Single-line summary naming the first error, its file position, and the count of any additional errors                                            |
+| `id`           | `string`                                                      | Absolute path of the compiled template                                                                                                           |
+| `loc`          | `{ file: string; line: number; column: number } \| undefined` | Start location of the first error (1-based `line`, 0-based UTF-16 `column`), which can point to an imported template analyzed during compilation |
+| `frame`        | `string \| undefined`                                         | Formatted code frame around the first error                                                                                                      |
+| `stack`        | `string`                                                      | Equal to `"CompileError: <message>"` so tools printing `frame` and `stack` avoid duplicate traces                                                |
+| `diagnostics`  | `readonly Diagnostic[]`                                       | Every error found during the compile                                                                                                             |
+| `dependencies` | `Dependencies \| undefined`                                   | Paths read before the compile failed, enabling watchers to recompile once a missing tag or broken file is fixed                                  |
+| `cause`        | `unknown`                                                     | Underlying error when wrapping a resolver or plugin failure                                                                                      |
+
+```js
+import {
+  Compiler,
+  CompileError,
+  forEachDependency,
+} from "@marko/compiler/core";
+
+const compiler = new Compiler();
+const watched = new Map();
+
+try {
+  await compiler.compile("src/pages/report.marko", { output: "dom" });
+} catch (err) {
+  if (err instanceof CompileError) {
+    if (err.dependencies) {
+      forEachDependency(err.dependencies, (file, kind) => {
+        watched.set(file, kind);
+      });
+    }
+    console.error(err.frame ?? err.message);
+  } else {
+    throw err;
+  }
 }
 ```
 
-### `modules`
+## Generated Files
 
-The module format of the output, `"esm"` (the default) or `"cjs"`.
+Compiling a template can emit companion virtual modules such as extracted `<style>` stylesheets, lazy-loading split chunks, and helper scripts. Compiled code imports each generated file relative to the importer using the query format `<relative template path>?marko-virtual=<suffix>` (for example `./catalog.marko?marko-virtual=.module.css`).
 
-### `optimize`
+Every generated module imported by `result.code`, including modules imported through other generated modules, is returned in `result.files`. Ordinary `.marko` imports produce their own compile results.
 
-Compiles for production: templates import the production runtime instead of its debug build and use shorter internal names. By default it is on when `NODE_ENV` is set to anything other than `"development"`. A `MARKO_DEBUG` environment variable overrides that, turning it off unless set to `false` or `0`.
+| Property            | Type                             | Details                                                                           |
+| :------------------ | :------------------------------- | :-------------------------------------------------------------------------------- |
+| `id`                | `string`                         | Absolute path of the owning template plus `?marko-virtual=<suffix>`               |
+| `code`              | `string`                         | Generated module source code                                                      |
+| `map`               | `SourceMap \| string \| null`    | Source map when `sourceMaps: true`, otherwise `null`                              |
+| `sideEffectImports` | `readonly string[] \| undefined` | Side-effect import requests relative to this generated module, omitted when empty |
 
-### `optimizeKnownTemplates`
+Within a single compiler configuration and source revision, every producer emitting the same virtual ID agrees on its contents. A page compile can generate lazy modules anchored beside a child template whose own standalone compile has no imports for them.
 
-A list of template paths that receive short, sequential ids when [`optimize`](#optimize) is on. Server and browser compiles must use the same list.
+### `resolveVirtualFile()`
 
-### `runtimeId`
+Resolves a generated module import request into its canonical virtual ID, owning template path, and logical filename for bundler loader rules.
 
-Distinguishes the Marko runtimes on a page that loads more than one of them. It must start with a letter or underscore and contain only letters, numbers and underscores.
+| Parameter  | Details                                                                                           |
+| :--------- | :------------------------------------------------------------------------------------------------ |
+| `request`  | Relative virtual import request or absolute virtual module ID. Extra query parameters are ignored |
+| `importer` | Absolute path of the importing module. Optional when `request` is already an absolute ID          |
 
-### `sourceMaps`
+Returns `{ id, owner, filename }`, or `undefined` when `request` is unresolvable or omits the virtual query.
 
-| Value      | Output                                   |
-| :--------- | :--------------------------------------- |
-| `false`    | No source map (the default)              |
-| `true`     | A source map in the result's `map`       |
-| `"inline"` | A source map comment inlined into `code` |
-| `"both"`   | Both of the above                        |
+| Field      | Details                                                                         |
+| :--------- | :------------------------------------------------------------------------------ |
+| `id`       | Key matching `VirtualFile.id` in `result.files`                                 |
+| `owner`    | Absolute path of the declaring `.marko` template where relative imports resolve |
+| `filename` | `owner` concatenated with the virtual suffix (such as `/app/catalog.marko.css`) |
 
-### `code`
+### `isVirtualFile()`
 
-When `false`, skips generating `code`, which saves time when only `meta` or `ast` is needed. Defaults to `true`.
+Returns `true` when `id` matches a Marko virtual file request, accepting either a full module ID or a bare resource query such as `"?marko-virtual=.css"`.
 
-### `ast`
+```js
+import {
+  Compiler,
+  isVirtualFile,
+  resolveVirtualFile,
+} from "@marko/compiler/core";
 
-When `true`, includes the final Babel AST in the result. Defaults to `false`.
+const compiler = new Compiler({ sourceMaps: true });
+const virtualFiles = new Map();
 
-### `stripTypes`
+const dom = await compiler.compile("src/pages/catalog.marko", {
+  output: "dom",
+});
+for (const file of dom.files) {
+  virtualFiles.set(file.id, file);
+}
 
-Removes TypeScript types from the output. When unset, types are removed for every `output` except `"source"` and `"migrate"`.
+function loadModule(request, importer) {
+  if (!isVirtualFile(request)) return;
+  const resolved = resolveVirtualFile(request, importer);
+  if (!resolved) return;
+  const file = virtualFiles.get(resolved.id);
+  if (!file) throw new Error(`Missing generated module ${resolved.id}`);
+  return file;
+}
+```
 
-### `translator`
+### Caching Modules
 
-The translator that turns templates into JavaScript, as a module id or a translator object. By default it is the translator of the installed `marko` package, or of a `@marko/runtime-*` package listed in the application's `package.json`.
+Bundler integrations should manage virtual modules with a few invariants in mind.
 
-### `fileSystem`
+- Cache `result.files` alongside `result.code` and restore both together on cache hits.
+- Scope virtual module stores to a single compiler configuration. When replacing a cached compile result, retain generated files still referenced by other active results.
+- When caching generated modules individually, attach the producing transform's dependencies to each generated module, since a change to a descendant template can alter generated code while keeping the same ID.
+- Bundlers that assign custom virtual IDs should keep relative imports and asset URLs anchored at `owner`.
+- Handle missing generated modules explicitly before falling back to reading the `.marko` file as CSS or JavaScript. A dependency optimizer that externalizes inline styles from a DOM build can recover them by recompiling `owner` with the same DOM options and source. For generated scripts, rerun the producing transform with the same input and options or report the missing module.
+- Preserve every request listed in `result.sideEffectImports` and each virtual file's `sideEffectImports` during tree shaking, resolving each request from the module that imports it.
 
-An `fs`-compatible object the compiler reads through, providing `readFileSync`, `statSync` and `readdirSync` (and `readFile` for `compileFile`). It may also provide `realpathSync`, which resolves links in installed packages' paths, as in a pnpm store; without it, paths are kept as found. Defaults to Node's `fs`, and lets a bundler share its own cached file system.
+## Dependency Tracking
 
-### `cache`
+A `Compiler` caches each template's analysis and reuses it across `"html"`, `"dom"`, entry compiles, and module formats until a change invalidates that template or one of its dependencies. Failed compiles leave no cached analysis entry.
 
-A `Map` that holds compiled templates, so a template used by several others is analyzed once. Entries are reused until the template or a file it depends on changes. Since each template's analysis is reused between them, compiles that share a cache are expected to use the same options apart from `output`. By default every compile shares one `Map`.
+Both `CompileResult.dependencies` and `CompileError.dependencies` carry an opaque dependency record covering every file, missing path, and directory read during compilation, including reads of transitively loaded templates even on cache hits. Visit them with `forEachDependency()`, which is exported from both `@marko/compiler/core` and [`@marko/compiler/project`](./compiler-project.md#foreachdependency).
 
-### `babelConfig`
+```js
+import { Compiler, forEachDependency } from "@marko/compiler/core";
 
-[Babel options](https://babeljs.io/docs/options) merged into the configuration the compiler uses to parse and generate code.
+const compiler = new Compiler();
+const seen = new WeakSet();
+const watched = new Set();
 
-### `getTemplateId`
+const result = await compiler.compile("src/pages/catalog.marko", {
+  output: "dom",
+});
+forEachDependency(
+  result.dependencies,
+  (filePath, kind) => {
+    watched.add(`${kind}:${filePath}`);
+  },
+  seen,
+);
 
-A function `(filename) => id` that replaces the default template id, the template's percent-encoded path relative to the project root.
+// When a file watcher reports edits, additions, or removals
+const affectedTemplates = await compiler.project.invalidate([
+  "src/tags/inventory-badge.marko",
+]);
+```
 
-### `errorRecovery`
+Pass a shared `WeakSet` as the third argument to `forEachDependency()` across calls so shared ancestor layers are visited once. See [`Project` change tracking](./compiler-project.md#watching-changes) for watcher invalidation, disk revalidation, and package installs.
 
-When `true`, recoverable errors are recorded in the result's `meta.diagnostics` instead of being thrown, so tools such as editors can report every problem in a template.
 
-### `applyFixes`
+----------
 
-Selects which migration fixes run. When set, only diagnostics whose index is a key of this `Map` apply their fix, receiving the mapped value. By default every fix applies.
+<!-- compiler-project.md -->
 
-## Tag Libraries
+# Compiler Project API
 
-The `taglib` namespace controls how the compiler discovers tags.
+The `@marko/compiler/project` entry provides tag discovery, directory lookups, API detection, and change tracking for Marko tooling.
 
-| Function                                                   | Details                                                                                                                                                                                                                                                                                |
-| :--------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `register(id, props)`                                      | Registers a tag library. Without `props`, loads the `marko.json` at the path or package `id`                                                                                                                                                                                           |
-| `excludeDir(dirname)`                                      | Stops tag discovery from searching `dirname`                                                                                                                                                                                                                                           |
-| `excludePackage(name)`                                     | Stops tag discovery from loading tags from the package `name`                                                                                                                                                                                                                          |
-| `buildLookup(dirname, translator?, onError?, fileSystem?)` | Returns the tags available to templates in `dirname`, read through `fileSystem` (by default the configured [`fileSystem`](#filesystem)) for `translator` (by default the configured one). `onError` receives the error of a tag library that fails to load, instead of it being thrown |
-| `clearCaches()`                                            | Clears cached tag libraries, so lookups built afterward see added or removed tags and edited `marko.json`, `marko-tag.json` and `package.json` files. Clearing the [`cache`](#cache) too recompiles the templates that use them                                                        |
+It resolves [custom tags](./custom-tag.md) and tracks workspace files without loading the compiler transform pipeline. Language servers, type checkers, linters, and build tools can construct a `Project` directly and share it across multiple [`Compiler`](./compiler.md) instances.
 
-## Runtime Information
+```js
+import { Project, forEachDependency } from "@marko/compiler/project";
 
-| Export                         | Details                                                                                |
-| :----------------------------- | :------------------------------------------------------------------------------------- |
-| `getRuntimeEntryFiles(output)` | The runtime modules templates compiled for `output` import, for a bundler to prebundle |
-| `getRuntimeVersion()`          | The version of the runtime the translator targets                                      |
-| `version`                      | The version of `@marko/compiler`                                                       |
+const project = new Project();
+const lookup = project.lookup("src/routes");
+const toggle = lookup.get("plan-toggle");
+const typeRequest = lookup.importFor(
+  "src/routes/pricing.marko",
+  "plan-toggle",
+  "type",
+);
+const digest = lookup.digest;
+const watched = new Map();
+
+forEachDependency(lookup.dependencies, (filePath, kind) => {
+  watched.set(filePath, kind);
+});
+```
+
+## `new Project()`
+
+Creates a discovery and change-tracking scope rooted at a project directory.
+
+```js
+import { Project } from "@marko/compiler/project";
+
+const project = new Project({
+  root: "/srv/billing-app",
+  immutablePackages: true,
+});
+```
+
+When `root` is omitted, relative paths passed to `Project` and its attached compilers resolve from the working directory captured when `@marko/compiler` loads, while template IDs resolve relative to the nearest enclosing `package.json` directory (falling back to that working directory). Passing `new Project({ root })` uses `root` for path resolution, `package.json` discovery, and template IDs alike. Server and browser builds must share the same `root` so generated template IDs agree.
+
+A constructed `Project` exposes two read-only properties.
+
+| Property         | Type                | Details                                                                                                     |
+| :--------------- | :------------------ | :---------------------------------------------------------------------------------------------------------- |
+| `root`           | `string`            | Resolved absolute root directory for this project                                                           |
+| `discoveryNames` | `readonly string[]` | Entry names (`"package.json"`, `"marko.json"`, and the translator's `tagDiscoveryDirs`) that affect lookups |
+
+### Project Options
+
+| Option              | Type                                                                            | Default       | Details                                                                                                                                   |
+| :------------------ | :------------------------------------------------------------------------------ | :------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`              | `string`                                                                        | Process `cwd` | Base directory for path resolution, template IDs, and `package.json` discovery                                                            |
+| `translator`        | `string \| Translator`                                                          | Detected      | Translator module request or loaded translator object. Defaults to the Marko runtime listed in `package.json` at or above `root`          |
+| `fileSystem`        | [`FileSystem`](#custom-filesystem)                                              | Node `fs`     | Synchronous filesystem implementation for virtual or in-memory files                                                                      |
+| `taglibs`           | `readonly (string \| readonly [id: string, taglib: Record<string, unknown>])[]` | `[]`          | Additional tag libraries scoped only to this project, given as package names, paths from `root`, or inline `[id, taglib]` pairs           |
+| `immutablePackages` | `boolean`                                                                       | `false`       | Fingerprints versioned `node_modules` packages by version, install path, and taglib config during [`lookup.digest`](#tree-fingerprinting) |
+
+When passing an inline `[id, taglib]` tuple in `taglibs`, `id` serves as the file path from which relative paths inside `taglib` resolve.
+
+When running in an environment where module loading is unavailable (such as a browser), pass a loaded `Translator` object directly (for example from `@marko/runtime-tags/translator` or `marko/translator` matching the `@marko/compiler` release).
+
+### Custom FileSystem
+
+Passing `fileSystem` redirects every filesystem read for the project and its attached compilers through a synchronous `fs`-compatible object.
+
+| Method         | Required | Signature                                                                                           | Details                                                                              |
+| :------------- | :------- | :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `statSync`     | Yes      | `(path: string) => { isFile(): boolean; isDirectory(): boolean; mtimeMs: number; ctimeMs: number }` | Returns file metadata and throws for missing paths                                   |
+| `readFileSync` | Yes      | `(path: string, encoding: "utf8") => string`                                                        | Returns UTF-8 file contents                                                          |
+| `readdirSync`  | Yes      | `(path: string) => string[]`                                                                        | Returns entry names in a directory                                                   |
+| `realpathSync` | No       | `(path: string) => string`                                                                          | Resolves symlinks in installed package paths. When omitted, paths stay as discovered |
+
+The compiler may call `fileSystem` methods synchronously any number of times in arbitrary order, so results must remain consistent regardless of which compile requested them.
+
+## Tag Lookups
+
+`project.lookup(dir)` returns a read-only `Lookup` describing every tag visible to templates in `dir` (resolved from `project.root`).
+
+Discovery is lazy. Read `lookup.tags` or `lookup.digest` before enumerating `lookup.dependencies` so all relevant paths are recorded. Obtain a fresh lookup by calling `project.lookup(dir)` again after reporting file changes.
+
+| Member                         | Type                  | Details                                                                                              |
+| :----------------------------- | :-------------------- | :--------------------------------------------------------------------------------------------------- |
+| `tags`                         | `readonly Tag[]`      | Sorted list of all discovered tags in scope                                                          |
+| `get(name)`                    | `Tag \| undefined`    | Returns the [`Tag`](#tag-records) record for `name`, or `undefined`                                  |
+| `importFor(from, name, kind?)` | `string \| undefined` | Returns an import specifier relative to `from`. The default `kind` is `"value"`                      |
+| `digest`                       | `number`              | Numeric fingerprint for this lookup's resolved discovery within a fixed project configuration        |
+| `error`                        | `string \| undefined` | Error message when a `marko.json` or tag library configuration fails to load                         |
+| `forceAPI`                     | `"tags" \| undefined` | Component API enforced by the translator or directory                                                |
+| `fallbackAPI`                  | `"tags" \| "class"`   | Default component API when template syntax is ambiguous                                              |
+| `dependencies`                 | `Dependencies`        | Opaque record of reads made by this lookup, visited with [`forEachDependency()`](#foreachdependency) |
+
+`importFor()` resolves the tag in the lookup’s directory and returns the runtime import relative to the file emitting it. The file path `from` resolves from `project.root` and can be in a different directory. Pass `"type"` as the third argument to prefer `tag.types` when present.
+
+```js
+import { Project } from "@marko/compiler/project";
+
+const project = new Project();
+const lookup = project.lookup("src/pages");
+
+if (lookup.error) {
+  console.error(lookup.error);
+}
+
+const picker = lookup.get("currency-picker");
+const runtimeImport = lookup.importFor("src/pages/billing.marko", "currency-picker");
+```
+
+### Tag Records
+
+Each `Tag` returned by `lookup.tags` or `lookup.get(name)` is a read-only record.
+
+| Property         | Type                                            | Details                                                                             |
+| :--------------- | :---------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `name`           | `string`                                        | Tag name                                                                            |
+| `filePath`       | `string`                                        | Path to the file declaring the tag                                                  |
+| `taglibId`       | `string`                                        | Identifier of the owning tag library                                                |
+| `packageName`    | `string \| undefined`                           | Package name when discovered from an installed package                              |
+| `template`       | `string \| undefined`                           | Absolute path to the `.marko` template file                                         |
+| `types`          | `string \| undefined`                           | Absolute path to a `.d.marko` or `.d.ts` type definition file                       |
+| `native`         | `boolean`                                       | `true` for native HTML, SVG, and MathML elements                                    |
+| `hasHooks`       | `boolean`                                       | `true` when compiler hooks compile the tag, which importing its file directly skips |
+| `parseOptions`   | `object \| undefined`                           | Parser flags (`text`, `statement`, `openTagOnly`, `rawOpenTag`)                     |
+
+### Supporting Files
+
+`matchSupportingFiles(filename, entries, kinds, api)` matches adjacent [supporting files](./custom-tag.md#supporting-files) against an existing directory listing without additional filesystem calls.
+
+| Parameter  | Type                | Details                                             |
+| :--------- | :------------------ | :-------------------------------------------------- |
+| `filename` | `string`            | Template filename or path                           |
+| `entries`  | `readonly string[]` | Directory entry names from the template's folder    |
+| `kinds`    | `readonly K[]`      | Supporting file kinds to match, such as `["style"]` |
+| `api`      | `"tags" \| "class"` | Template API (`"tags"` for Marko 6)                 |
+
+Returns an object mapping each matched kind to its filename. For `index.marko`, both prefixed names (`index.style.css`) and bare names (`style.css`) match.
+
+```js
+import { matchSupportingFiles } from "@marko/compiler/project";
+
+const matched = matchSupportingFiles(
+  "src/tags/plan-toggle/index.marko",
+  ["index.marko", "style.css", "notes.md"],
+  ["style"],
+  "tags",
+);
+// { style: "style.css" }
+```
+
+## API Detection
+
+Tools that already parse templates can determine a template's component API by combining its directory lookup with host-supplied syntax inspection (shown below as `detectSyntax(parsed)` pseudocode).
+
+```js
+const lookup = project.lookup("src/routes");
+// `detectSyntax(parsed)` is host pseudocode inspecting the parsed template for API-specific syntax.
+const api = lookup.forceAPI ?? detectSyntax(parsed) ?? lookup.fallbackAPI;
+```
+
+In Marko 6 projects using `@marko/runtime-tags/translator`, `forceAPI` and `fallbackAPI` are both `"tags"`. In multi-version projects using [Marko 5 interoperability](../guide/marko-5-interop.md), `forceAPI` is `"tags"` inside discovered `tags/` trees and `undefined` elsewhere, while `fallbackAPI` supplies the directory's default when template syntax is ambiguous.
+
+Neither property reads or parses template source files. The compiler still checks for conflicting syntax when the directory requires the Tags API.
+
+## Tree Fingerprinting
+
+`lookup.digest` produces a numeric fingerprint of resolved tag discovery within a fixed project configuration. It stays stable when the project directory moves as a unit and ignores unrelated edits such as template body changes.
+
+When scanning a workspace tree, start at `project.root` and look up directories containing any entry listed in `project.discoveryNames`. All other directories inherit their parent directory's lookup. To fingerprint multiple folders together, pair each directory path relative to `project.root` with its `lookup.digest` in a stable sorted order.
+
+```js
+import fs from "node:fs";
+import path from "node:path";
+import { Project } from "@marko/compiler/project";
+
+const project = new Project();
+const names = new Set(project.discoveryNames);
+const ignoredDirs = new Set(["node_modules", ".git"]);
+const fingerprints = [];
+
+function walk(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  if (dir === project.root || entries.some((entry) => names.has(entry.name))) {
+    const rel =
+      path.relative(project.root, dir).replaceAll(path.sep, "/") || ".";
+    fingerprints.push([rel, project.lookup(dir).digest]);
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory() && !ignoredDirs.has(entry.name)) {
+      walk(path.join(dir, entry.name));
+    }
+  }
+}
+
+walk(project.root);
+fingerprints.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+```
+
+A persistent cache should also include the target directory, tool version, inline `taglibs` configuration, and any directly provided `Translator` module in its cache key.
+
+## Watching Changes
+
+### `forEachDependency()`
+
+Visits every filesystem read recorded on a `Lookup` or [`CompileResult`](./compiler.md#compile-result), including transitively loaded templates even on cache hits.
+
+```js
+forEachDependency(
+  dependencies,
+  (filePath, kind) => {
+    // Register watch targets for files, missing paths, and directories.
+  },
+  seen,
+);
+```
+
+| Parameter      | Type                                                               | Details                                                                      |
+| :------------- | :----------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `dependencies` | `Dependencies`                                                     | Opaque dependency object from a `Lookup`, `CompileResult`, or `CompileError` |
+| `visit`        | `(path: string, kind: "file" \| "missing" \| "directory") => void` | Callback invoked for each recorded dependency                                |
+| `seen`         | `WeakSet<Dependencies>`                                            | Optional shared set so common ancestor layers are visited once across calls  |
+
+Each visited `kind` specifies how a watcher monitors `path`.
+
+| Kind          | Meaning                                                                              |
+| :------------ | :----------------------------------------------------------------------------------- |
+| `"file"`      | Existing file read during discovery or compilation                                   |
+| `"missing"`   | Path checked and absent, where creating the file alters discovery or compilation     |
+| `"directory"` | Directory listed for tags or supporting files, where added or removed entries matter |
+
+A single path may appear across multiple templates. Share one `WeakSet` across calls to `forEachDependency()` when walking several lookups or compiles to visit common ancestors once.
+
+### `invalidate()`
+
+Reports filesystem additions, edits, removals, or directory renames to the project and returns a `Promise<string[]>` listing the affected template paths.
+
+| Parameter | Type                         | Details                                                           |
+| :-------- | :--------------------------- | :---------------------------------------------------------------- |
+| `paths`   | `string \| Iterable<string>` | One or more changed paths, absolute or relative to `project.root` |
+
+`invalidate()` takes effect synchronously for the project and every attached [`Compiler`](./compiler.md) before the returned promise settles. Report each change once per `Project` and share the returned template list across consumers. Call `project.lookup(dir)` again after invalidation to read updated discovery state.
+
+For symlinked workspace packages, report changes using the real paths reported by `forEachDependency()`.
+
+```js
+import { Project, forEachDependency } from "@marko/compiler/project";
+
+const project = new Project();
+const seen = new WeakSet();
+const watched = new Map();
+
+const lookup = project.lookup("src/routes");
+void lookup.digest;
+forEachDependency(
+  lookup.dependencies,
+  (filePath, kind) => {
+    watched.set(filePath, kind);
+  },
+  seen,
+);
+
+async function onFilesChanged(changedPaths) {
+  const affectedTemplates = await project.invalidate(changedPaths);
+  const nextLookup = project.lookup("src/routes");
+  return { affectedTemplates, digest: nextLookup.digest };
+}
+```
+
+### `revalidate()`
+
+Checks all tracked files, missing paths, and directories through `fileSystem` when no file watcher is running, along with the lockfiles and package manager state that an [install](#installs) writes, returning a `Promise<string[]>` of affected template paths. Like `invalidate()`, changes take effect synchronously before the returned promise settles.
+
+```js
+import { Project } from "@marko/compiler/project";
+
+const project = new Project();
+let lookup = project.lookup("src/routes");
+void lookup.digest;
+
+async function refreshFromDisk() {
+  const affectedTemplates = await project.revalidate();
+  lookup = project.lookup("src/routes");
+  return { affectedTemplates, digest: lookup.digest };
+}
+```
+
+## Installed Packages
+
+`Project` tracks workspace files and linked packages outside `node_modules` while skipping per-file watches inside `node_modules`. An install is reported as a single change instead, after which every lookup and compiled template analysis is read again across the project and each attached [`Compiler`](./compiler.md).
+
+### Installs
+
+Passing a lockfile, a package manager state file, or any path inside an installed package to [`invalidate()`](#invalidate) reports an install, and the returned list holds every template compiled so far. Paths in a tool's own directory under `node_modules`, such as `node_modules/.cache`, are treated as ordinary files.
+
+[`revalidate()`](#revalidate) detects an install on its own by comparing the paths from [`getInstallStatePaths()`](#getinstallstatepaths) with their state when the project was created or last installed.
+
+```js
+import { Project } from "@marko/compiler/project";
+
+const project = new Project();
+
+// With a file watcher that covers the lockfile.
+async function onLockfileChanged(lockfilePath) {
+  return project.invalidate(lockfilePath);
+}
+
+// Between builds, with no watcher running.
+async function beforeBuild() {
+  return project.revalidate();
+}
+```
+
+When switching to a different translator, construct a new `Project`.
+
+### `immutablePackages`
+
+By default, `lookup.digest` scans tag directories inside installed packages. Setting `immutablePackages: true` on `new Project()` fingerprints versioned packages in `node_modules` by package version, installation path, and taglib configuration, skipping directory listings inside those packages. Project tags, unversioned packages, and linked packages outside `node_modules` continue to be scanned.
+
+Enable `immutablePackages: true` only when the host's cache key already tracks installed tag changes, since a patch that adds a tag without changing the package version leaves `lookup.digest` unchanged.
+
+### `getInstallStatePaths()`
+
+Returns an array of candidate lockfile and package manager state paths (covering pnpm, npm, Yarn, and Bun) from `root` upward to the repository root (`.git`) or user home directory, without reading file contents.
+
+| Parameter | Type     | Details                                   |
+| :-------- | :------- | :---------------------------------------- |
+| `root`    | `string` | Project directory to start searching from |
+
+Returned paths include files that may be absent on disk. Persistent hosts hash the contents of existing files, watch missing paths for creation, include any patch inputs outside the lockfile in their cache key, and pass a changed path to `project.invalidate()`.
+
+```js
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { Project, getInstallStatePaths } from "@marko/compiler/project";
+
+const project = new Project({ immutablePackages: true });
+
+function hashInstallState() {
+  const hash = crypto.createHash("sha256");
+  for (const filePath of getInstallStatePaths(project.root)) {
+    if (fs.existsSync(filePath)) {
+      hash.update(filePath);
+      hash.update(fs.readFileSync(filePath));
+    }
+  }
+  return hash.digest("hex");
+}
+
+async function onInstallChanged(changedPath) {
+  await project.invalidate(changedPath);
+  return hashInstallState();
+}
+```
