@@ -15,6 +15,7 @@ const referenceDocs = prepareLlmsTxt(
     "concise-syntax",
     "template",
     "compiler",
+    "compiler-project",
   ].map((file) => path.join(referenceDir, file + ".md")),
 );
 

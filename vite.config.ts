@@ -8,33 +8,8 @@ export default defineConfig({
   // BASE_URL is set to "/previews/pr-N/" by the PR Preview workflow so the site can be
   // served from a subdirectory on GitHub Pages. Defaults to "/" for the production deploy.
   base: process.env.BASE_URL || "/",
-  environments: {
-    client: {
-      define: {
-        __dirname: "'/'",
-        global: "globalThis",
-        "process.browser": true,
-        "process.env": {},
-        "process.env.BUNDLE": true,
-        "process.env.BABEL_TYPES_8_BREAKING": false,
-        "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
-      },
-    },
-  },
   resolve: {
     alias: [
-      // Omit Babel's optional target data from the playground bundle.
-      {
-        find: "browserslist",
-        replacement: path.resolve("./shim/browserslist.cjs"),
-      },
-      // marko/translator uses `node:path` which must be shimmed for browser environments.
-      // The shim re-exports from path-browserify. Named exports are bound from the default
-      // so they work in both Rollup (build) and Vite's SSR module runner (dev).
-      {
-        find: "node:path",
-        replacement: path.resolve("./shim/path/browser.js"),
-      },
       // prettier-plugin-marko (used by the playground formatter) imports `doc` from the
       // full, node-only prettier build; map the bare specifier to the browser standalone
       // build. Anchored so `prettier/standalone` and `prettier/plugins/*` are untouched.

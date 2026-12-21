@@ -1,9 +1,0 @@
-{
-  "name": "path",
-  "exports": {
-    ".": {
-      "browser": "./browser.js",
-      "default": "./node.js"
-    }
-  }
-}
