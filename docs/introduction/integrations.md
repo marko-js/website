@@ -32,4 +32,4 @@ Marko supports most test runners, through [`@marko/testing-library`](https://git
 
 ## Development
 
-[Storybook](https://storybook.js.org/) can be used to preview components using [`@storybook/marko`](https://github.com/storybookjs/marko).
+[Storybook](https://storybook.js.org/) can be used to preview components using [`@storybook/marko`](https://github.com/marko-js/storybook).
