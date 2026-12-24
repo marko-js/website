@@ -291,6 +291,8 @@ declare global {
 
 Extending `Marko.HTMLAttributes` carries over the global HTML attributes and events, and its type parameter types the element passed to those event handlers.
 
+Marko writes ordinary attributes such as `value` and `step` as HTML attributes. A custom element can react to these updates in `attributeChangedCallback` by listing the attribute names in `observedAttributes`. This is separate from the element's JavaScript properties.
+
 ```marko
 /* index.marko */
 <let/threshold=20/>
