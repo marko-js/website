@@ -63,21 +63,22 @@ declare module "@marko/run" {
 		"/docs/marko-run/validation": [M1, L1, L2, P46, D46];
 		"/docs/marko-run/vite-plugin": [M1, L1, L2, P47, D47];
 		"/docs/reference/compiler": [M1, L1, L2, P48, D48];
-		"/docs/reference/concise-syntax": [M1, L1, L2, P49, D49];
-		"/docs/reference/core-tag": [M1, L1, L2, P50, D50];
-		"/docs/reference/custom-tag": [M1, L1, L2, P51, D51];
-		"/docs/reference/language": [M1, L1, L2, P52, D52];
-		"/docs/reference/lazy-loading": [M1, L1, L2, P53, D53];
-		"/docs/reference/native-tag": [M1, L1, L2, P54, D54];
-		"/docs/reference/reactivity": [M1, L1, L2, P55, D55];
-		"/docs/reference/supported-environments": [M1, L1, L2, P56, D56];
-		"/docs/reference/template": [M1, L1, L2, P57, D57];
-		"/docs/reference/typescript": [M1, L1, L2, P58, D58];
-		"/docs/tutorial/components-and-reactivity": [M1, L1, L2, P59, D59];
-		"/docs/tutorial/fundamentals": [M1, L1, L2, P60, D60];
+		"/docs/reference/compiler-project": [M1, L1, L2, P49, D49];
+		"/docs/reference/concise-syntax": [M1, L1, L2, P50, D50];
+		"/docs/reference/core-tag": [M1, L1, L2, P51, D51];
+		"/docs/reference/custom-tag": [M1, L1, L2, P52, D52];
+		"/docs/reference/language": [M1, L1, L2, P53, D53];
+		"/docs/reference/lazy-loading": [M1, L1, L2, P54, D54];
+		"/docs/reference/native-tag": [M1, L1, L2, P55, D55];
+		"/docs/reference/reactivity": [M1, L1, L2, P56, D56];
+		"/docs/reference/supported-environments": [M1, L1, L2, P57, D57];
+		"/docs/reference/template": [M1, L1, L2, P58, D58];
+		"/docs/reference/typescript": [M1, L1, L2, P59, D59];
+		"/docs/tutorial/components-and-reactivity": [M1, L1, L2, P60, D60];
+		"/docs/tutorial/fundamentals": [M1, L1, L2, P61, D61];
 		"/docs/reference-full.md": [M1, H3];
 		"/docs/newsletter/feed.xml": [M1, H4];
-		"/playground": [L1, P61, D61];
+		"/playground": [L1, P62, D62];
 	}> {}
 }
 
@@ -92,7 +93,7 @@ declare module "../src/routes/docs/+middleware" {
   namespace MarkoRun {
     export { NotHandled, NotMatched, GetPaths, PostPaths, GetablePath, GetableHref, PostablePath, PostableHref, Platform };
     /** @deprecated use the `Run` namespace instead */
-    export type Route = $.Routes["/docs" | "/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals" | "/docs/reference-full.md" | "/docs/newsletter/feed.xml"];
+    export type Route = $.Routes["/docs" | "/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/compiler-project" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals" | "/docs/reference-full.md" | "/docs/newsletter/feed.xml"];
     /** @deprecated use `Run.Context` instead */
     export type Context = $.MultiRouteContext<Route>;
     /** @deprecated define handlers with `Run.GET(...)`, `Run.POST(...)`, etc. instead */
@@ -268,7 +269,7 @@ declare module "../src/routes/+layout.marko" {
   namespace MarkoRun {
     export { NotHandled, NotMatched, GetPaths, PostPaths, GetablePath, GetableHref, PostablePath, PostableHref, Platform };
     /** @deprecated use the `Run` namespace instead */
-    export type Route = $.Routes["/" | "/brand" | "/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals" | "/playground"];
+    export type Route = $.Routes["/" | "/brand" | "/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/compiler-project" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals" | "/playground"];
     /** @deprecated use `Run.Context` instead */
     export type Context = Run.Context;
     /** @deprecated define handlers with `Run.GET(...)`, `Run.POST(...)`, etc. instead */
@@ -304,7 +305,7 @@ declare module "../src/routes/docs/+layout.marko" {
   namespace MarkoRun {
     export { NotHandled, NotMatched, GetPaths, PostPaths, GetablePath, GetableHref, PostablePath, PostableHref, Platform };
     /** @deprecated use the `Run` namespace instead */
-    export type Route = $.Routes["/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals"];
+    export type Route = $.Routes["/docs/newsletter" | "/docs/newsletter/april-2026" | "/docs/newsletter/august-2026" | "/docs/newsletter/february-2026" | "/docs/newsletter/january-2026" | "/docs/newsletter/july-2026" | "/docs/newsletter/june-2026" | "/docs/newsletter/march-2026" | "/docs/newsletter/may-2026" | "/docs/newsletter/november-2026" | "/docs/newsletter/october-2026" | "/docs/newsletter/september-2026" | "/docs/explanation/class-vs-tags-api" | "/docs/explanation/controllable-components" | "/docs/explanation/fine-grained-bundling" | "/docs/explanation/immutable-state" | "/docs/explanation/let-vs-const" | "/docs/explanation/nested-reactivity" | "/docs/explanation/optimizing-performance" | "/docs/explanation/patch-protocol" | "/docs/explanation/separation-of-concerns" | "/docs/explanation/serializable-state" | "/docs/explanation/streaming" | "/docs/explanation/targeted-compilation" | "/docs/explanation/why-is-marko-fast" | "/docs/guide/duplicate-form-submissions" | "/docs/guide/library-integration" | "/docs/guide/low-level-apis" | "/docs/guide/marko-5-interop" | "/docs/guide/publishing-components" | "/docs/guide/styling" | "/docs/introduction/getting-started" | "/docs/introduction/installation" | "/docs/introduction/integrations" | "/docs/introduction/welcome-to-marko" | "/docs/introduction/why-marko" | "/docs/marko-run/adapters" | "/docs/marko-run/cli" | "/docs/marko-run/data-loading" | "/docs/marko-run/file-based-routing" | "/docs/marko-run/getting-started" | "/docs/marko-run/runtime" | "/docs/marko-run/typescript" | "/docs/marko-run/validation" | "/docs/marko-run/vite-plugin" | "/docs/reference/compiler" | "/docs/reference/compiler-project" | "/docs/reference/concise-syntax" | "/docs/reference/core-tag" | "/docs/reference/custom-tag" | "/docs/reference/language" | "/docs/reference/lazy-loading" | "/docs/reference/native-tag" | "/docs/reference/reactivity" | "/docs/reference/supported-environments" | "/docs/reference/template" | "/docs/reference/typescript" | "/docs/tutorial/components-and-reactivity" | "/docs/tutorial/fundamentals"];
     /** @deprecated use `Run.Context` instead */
     export type Context = Run.Context;
     /** @deprecated define handlers with `Run.GET(...)`, `Run.POST(...)`, etc. instead */
@@ -2008,11 +2009,46 @@ declare module "../src/routes/docs/_compiled-docs/reference/compiler+page.marko"
   }
 }
 
-type P49 = $.Template<"P49", typeof import("../src/routes/docs/_compiled-docs/reference/concise-syntax+page.marko")>;
-declare module "../src/routes/docs/_compiled-docs/reference/concise-syntax+page.marko" {
+type P49 = $.Template<"P49", typeof import("../src/routes/docs/_compiled-docs/reference/compiler-project+page.marko")>;
+declare module "../src/routes/docs/_compiled-docs/reference/compiler-project+page.marko" {
   const Run: $.Namespace<P49>;
   namespace Run {
     type Context = $.ContextForFile<P49> & Marko.Global;
+  }
+
+  /** @deprecated use `Run` namespace instead */
+  namespace MarkoRun {
+    export { NotHandled, NotMatched, GetPaths, PostPaths, GetablePath, GetableHref, PostablePath, PostableHref, Platform };
+    /** @deprecated use the `Run` namespace instead */
+    export type Route = $.Routes["/docs/reference/compiler-project"];
+    /** @deprecated use `Run.Context` instead */
+    export type Context = Run.Context;
+    /** @deprecated define handlers with `Run.GET(...)`, `Run.POST(...)`, etc. instead */
+    export type Handler = $.HandlerLike<Route>;
+    /** @deprecated define handlers with `Run.GET(...)` instead */
+    export type GET = $.HandlerLike<Route, "GET">;
+    /** @deprecated define handlers with `Run.HEAD(...)` instead */
+    export type HEAD = $.HandlerLike<Route, "HEAD">;
+    /** @deprecated define handlers with `Run.POST(...)` instead */
+    export type POST = $.HandlerLike<Route, "POST">;
+    /** @deprecated define handlers with `Run.PUT(...)` instead */
+    export type PUT = $.HandlerLike<Route, "PUT">;
+    /** @deprecated define handlers with `Run.DELETE(...)` instead */
+    export type DELETE = $.HandlerLike<Route, "DELETE">;
+    /** @deprecated define handlers with `Run.PATCH(...)` instead */
+    export type PATCH = $.HandlerLike<Route, "PATCH">;
+    /** @deprecated define handlers with `Run.OPTIONS(...)` instead */
+    export type OPTIONS = $.HandlerLike<Route, "OPTIONS">;
+    /** @deprecated define handlers with `Run.QUERY(...)` instead */
+    export type QUERY = $.HandlerLike<Route, "QUERY">;
+  }
+}
+
+type P50 = $.Template<"P50", typeof import("../src/routes/docs/_compiled-docs/reference/concise-syntax+page.marko")>;
+declare module "../src/routes/docs/_compiled-docs/reference/concise-syntax+page.marko" {
+  const Run: $.Namespace<P50>;
+  namespace Run {
+    type Context = $.ContextForFile<P50> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2043,11 +2079,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/concise-syntax+page.
   }
 }
 
-type P50 = $.Template<"P50", typeof import("../src/routes/docs/_compiled-docs/reference/core-tag+page.marko")>;
+type P51 = $.Template<"P51", typeof import("../src/routes/docs/_compiled-docs/reference/core-tag+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/core-tag+page.marko" {
-  const Run: $.Namespace<P50>;
+  const Run: $.Namespace<P51>;
   namespace Run {
-    type Context = $.ContextForFile<P50> & Marko.Global;
+    type Context = $.ContextForFile<P51> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2078,11 +2114,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/core-tag+page.marko"
   }
 }
 
-type P51 = $.Template<"P51", typeof import("../src/routes/docs/_compiled-docs/reference/custom-tag+page.marko")>;
+type P52 = $.Template<"P52", typeof import("../src/routes/docs/_compiled-docs/reference/custom-tag+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/custom-tag+page.marko" {
-  const Run: $.Namespace<P51>;
+  const Run: $.Namespace<P52>;
   namespace Run {
-    type Context = $.ContextForFile<P51> & Marko.Global;
+    type Context = $.ContextForFile<P52> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2113,11 +2149,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/custom-tag+page.mark
   }
 }
 
-type P52 = $.Template<"P52", typeof import("../src/routes/docs/_compiled-docs/reference/language+page.marko")>;
+type P53 = $.Template<"P53", typeof import("../src/routes/docs/_compiled-docs/reference/language+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/language+page.marko" {
-  const Run: $.Namespace<P52>;
+  const Run: $.Namespace<P53>;
   namespace Run {
-    type Context = $.ContextForFile<P52> & Marko.Global;
+    type Context = $.ContextForFile<P53> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2148,11 +2184,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/language+page.marko"
   }
 }
 
-type P53 = $.Template<"P53", typeof import("../src/routes/docs/_compiled-docs/reference/lazy-loading+page.marko")>;
+type P54 = $.Template<"P54", typeof import("../src/routes/docs/_compiled-docs/reference/lazy-loading+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/lazy-loading+page.marko" {
-  const Run: $.Namespace<P53>;
+  const Run: $.Namespace<P54>;
   namespace Run {
-    type Context = $.ContextForFile<P53> & Marko.Global;
+    type Context = $.ContextForFile<P54> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2183,11 +2219,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/lazy-loading+page.ma
   }
 }
 
-type P54 = $.Template<"P54", typeof import("../src/routes/docs/_compiled-docs/reference/native-tag+page.marko")>;
+type P55 = $.Template<"P55", typeof import("../src/routes/docs/_compiled-docs/reference/native-tag+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/native-tag+page.marko" {
-  const Run: $.Namespace<P54>;
+  const Run: $.Namespace<P55>;
   namespace Run {
-    type Context = $.ContextForFile<P54> & Marko.Global;
+    type Context = $.ContextForFile<P55> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2218,11 +2254,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/native-tag+page.mark
   }
 }
 
-type P55 = $.Template<"P55", typeof import("../src/routes/docs/_compiled-docs/reference/reactivity+page.marko")>;
+type P56 = $.Template<"P56", typeof import("../src/routes/docs/_compiled-docs/reference/reactivity+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/reactivity+page.marko" {
-  const Run: $.Namespace<P55>;
+  const Run: $.Namespace<P56>;
   namespace Run {
-    type Context = $.ContextForFile<P55> & Marko.Global;
+    type Context = $.ContextForFile<P56> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2253,11 +2289,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/reactivity+page.mark
   }
 }
 
-type P56 = $.Template<"P56", typeof import("../src/routes/docs/_compiled-docs/reference/supported-environments+page.marko")>;
+type P57 = $.Template<"P57", typeof import("../src/routes/docs/_compiled-docs/reference/supported-environments+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/supported-environments+page.marko" {
-  const Run: $.Namespace<P56>;
+  const Run: $.Namespace<P57>;
   namespace Run {
-    type Context = $.ContextForFile<P56> & Marko.Global;
+    type Context = $.ContextForFile<P57> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2288,11 +2324,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/supported-environmen
   }
 }
 
-type P57 = $.Template<"P57", typeof import("../src/routes/docs/_compiled-docs/reference/template+page.marko")>;
+type P58 = $.Template<"P58", typeof import("../src/routes/docs/_compiled-docs/reference/template+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/template+page.marko" {
-  const Run: $.Namespace<P57>;
+  const Run: $.Namespace<P58>;
   namespace Run {
-    type Context = $.ContextForFile<P57> & Marko.Global;
+    type Context = $.ContextForFile<P58> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2323,11 +2359,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/template+page.marko"
   }
 }
 
-type P58 = $.Template<"P58", typeof import("../src/routes/docs/_compiled-docs/reference/typescript+page.marko")>;
+type P59 = $.Template<"P59", typeof import("../src/routes/docs/_compiled-docs/reference/typescript+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/reference/typescript+page.marko" {
-  const Run: $.Namespace<P58>;
+  const Run: $.Namespace<P59>;
   namespace Run {
-    type Context = $.ContextForFile<P58> & Marko.Global;
+    type Context = $.ContextForFile<P59> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2358,11 +2394,11 @@ declare module "../src/routes/docs/_compiled-docs/reference/typescript+page.mark
   }
 }
 
-type P59 = $.Template<"P59", typeof import("../src/routes/docs/_compiled-docs/tutorial/components-and-reactivity+page.marko")>;
+type P60 = $.Template<"P60", typeof import("../src/routes/docs/_compiled-docs/tutorial/components-and-reactivity+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/tutorial/components-and-reactivity+page.marko" {
-  const Run: $.Namespace<P59>;
+  const Run: $.Namespace<P60>;
   namespace Run {
-    type Context = $.ContextForFile<P59> & Marko.Global;
+    type Context = $.ContextForFile<P60> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2393,11 +2429,11 @@ declare module "../src/routes/docs/_compiled-docs/tutorial/components-and-reacti
   }
 }
 
-type P60 = $.Template<"P60", typeof import("../src/routes/docs/_compiled-docs/tutorial/fundamentals+page.marko")>;
+type P61 = $.Template<"P61", typeof import("../src/routes/docs/_compiled-docs/tutorial/fundamentals+page.marko")>;
 declare module "../src/routes/docs/_compiled-docs/tutorial/fundamentals+page.marko" {
-  const Run: $.Namespace<P60>;
+  const Run: $.Namespace<P61>;
   namespace Run {
-    type Context = $.ContextForFile<P60> & Marko.Global;
+    type Context = $.ContextForFile<P61> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2428,11 +2464,11 @@ declare module "../src/routes/docs/_compiled-docs/tutorial/fundamentals+page.mar
   }
 }
 
-type P61 = $.Template<"P61", typeof import("../src/routes/playground/+page.marko")>;
+type P62 = $.Template<"P62", typeof import("../src/routes/playground/+page.marko")>;
 declare module "../src/routes/playground/+page.marko" {
-  const Run: $.Namespace<P61>;
+  const Run: $.Namespace<P62>;
   namespace Run {
-    type Context = $.ContextForFile<P61> & Marko.Global;
+    type Context = $.ContextForFile<P62> & Marko.Global;
   }
 
   /** @deprecated use `Run` namespace instead */
@@ -2545,16 +2581,17 @@ type D45 = $.Meta<"D45", typeof import("../src/routes/docs/_compiled-docs/marko-
 type D46 = $.Meta<"D46", typeof import("../src/routes/docs/_compiled-docs/marko-run/validation+meta.json")>;
 type D47 = $.Meta<"D47", typeof import("../src/routes/docs/_compiled-docs/marko-run/vite-plugin+meta.json")>;
 type D48 = $.Meta<"D48", typeof import("../src/routes/docs/_compiled-docs/reference/compiler+meta.json")>;
-type D49 = $.Meta<"D49", typeof import("../src/routes/docs/_compiled-docs/reference/concise-syntax+meta.json")>;
-type D50 = $.Meta<"D50", typeof import("../src/routes/docs/_compiled-docs/reference/core-tag+meta.json")>;
-type D51 = $.Meta<"D51", typeof import("../src/routes/docs/_compiled-docs/reference/custom-tag+meta.json")>;
-type D52 = $.Meta<"D52", typeof import("../src/routes/docs/_compiled-docs/reference/language+meta.json")>;
-type D53 = $.Meta<"D53", typeof import("../src/routes/docs/_compiled-docs/reference/lazy-loading+meta.json")>;
-type D54 = $.Meta<"D54", typeof import("../src/routes/docs/_compiled-docs/reference/native-tag+meta.json")>;
-type D55 = $.Meta<"D55", typeof import("../src/routes/docs/_compiled-docs/reference/reactivity+meta.json")>;
-type D56 = $.Meta<"D56", typeof import("../src/routes/docs/_compiled-docs/reference/supported-environments+meta.json")>;
-type D57 = $.Meta<"D57", typeof import("../src/routes/docs/_compiled-docs/reference/template+meta.json")>;
-type D58 = $.Meta<"D58", typeof import("../src/routes/docs/_compiled-docs/reference/typescript+meta.json")>;
-type D59 = $.Meta<"D59", typeof import("../src/routes/docs/_compiled-docs/tutorial/components-and-reactivity+meta.json")>;
-type D60 = $.Meta<"D60", typeof import("../src/routes/docs/_compiled-docs/tutorial/fundamentals+meta.json")>;
-type D61 = $.Meta<"D61", typeof import("../src/routes/playground/+meta.json")>;
+type D49 = $.Meta<"D49", typeof import("../src/routes/docs/_compiled-docs/reference/compiler-project+meta.json")>;
+type D50 = $.Meta<"D50", typeof import("../src/routes/docs/_compiled-docs/reference/concise-syntax+meta.json")>;
+type D51 = $.Meta<"D51", typeof import("../src/routes/docs/_compiled-docs/reference/core-tag+meta.json")>;
+type D52 = $.Meta<"D52", typeof import("../src/routes/docs/_compiled-docs/reference/custom-tag+meta.json")>;
+type D53 = $.Meta<"D53", typeof import("../src/routes/docs/_compiled-docs/reference/language+meta.json")>;
+type D54 = $.Meta<"D54", typeof import("../src/routes/docs/_compiled-docs/reference/lazy-loading+meta.json")>;
+type D55 = $.Meta<"D55", typeof import("../src/routes/docs/_compiled-docs/reference/native-tag+meta.json")>;
+type D56 = $.Meta<"D56", typeof import("../src/routes/docs/_compiled-docs/reference/reactivity+meta.json")>;
+type D57 = $.Meta<"D57", typeof import("../src/routes/docs/_compiled-docs/reference/supported-environments+meta.json")>;
+type D58 = $.Meta<"D58", typeof import("../src/routes/docs/_compiled-docs/reference/template+meta.json")>;
+type D59 = $.Meta<"D59", typeof import("../src/routes/docs/_compiled-docs/reference/typescript+meta.json")>;
+type D60 = $.Meta<"D60", typeof import("../src/routes/docs/_compiled-docs/tutorial/components-and-reactivity+meta.json")>;
+type D61 = $.Meta<"D61", typeof import("../src/routes/docs/_compiled-docs/tutorial/fundamentals+meta.json")>;
+type D62 = $.Meta<"D62", typeof import("../src/routes/playground/+meta.json")>;
