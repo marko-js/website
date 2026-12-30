@@ -1,5 +1,11 @@
 {
-  "include": ["src/**/*"],
+  "include": ["src/**/*", ".marko-run/*"],
+  "contentMappers": [
+    {
+      "package": "@marko/language-tools",
+      "extensions": [".marko", ".style.module.scss", ".styles.module.scss"]
+    }
+  ],
   "compilerOptions": {
     "rootDir": "src",
     "allowImportingTsExtensions": true,

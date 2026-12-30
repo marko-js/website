@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/en) `v18`, `v20`, `v22` or higher.
+- [Node.js](https://nodejs.org/en) `v22.15` or higher.
 - IDE - We recommend [VS Code](https://code.visualstudio.com/) and our [Official Marko extension](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode)
 - Terminal - You will use the command-line interface (CLI) to set up and start the application.
 
@@ -138,11 +138,20 @@ Marko’s TypeScript support offers in-editor error checking, makes refactoring 
 
 Or perhaps you simply want more autocomplete in VS Code—that works too!
 
-To add TypeScript support to your Marko application, add a `tsconfig.json` file in the project's root directory. You can use the following `tsconfig.json` as a starting point:
+Install TypeScript 7.1 or later, along with the package that lets it read Marko files:
+
+```bash
+npm install -D typescript@latest @marko/language-tools@latest
+```
+
+Then add a `tsconfig.json` file in the project's root directory, using the following as a starting point:
 
 ```json
 {
-  "include": ["src/**/*"],
+  "include": ["src/**/*", ".marko-run/*"],
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] }
+  ],
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
     "lib": ["dom", "ESNext"],
@@ -161,25 +170,19 @@ To add TypeScript support to your Marko application, add a `tsconfig.json` file 
 }
 ```
 
-For type checking Marko files in the CLI, you can install `@marko/type-check` in your project with the following command:
+Run TypeScript to check Marko files along with the rest of the code in the CLI:
 
 ```bash
-npm install -D @marko/type-check
-```
-
-You can then use `mtc` (Marko type check) instead of `tsc`:
-
-```bash
-mtc
+npx tsc --runExternalCode
 ```
 
 For more information about working with Marko and TypeScript check [this reference page](../reference/typescript.md).
 
 ## IDE Plugin
 
-The Marko team maintains a [Marko VS Code extension](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) that provides Marko syntax highlighting, pretty-printing, TypeScript, IntelliSense, and more.
+The Marko team maintains a [Marko VS Code extension](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) that provides Marko syntax highlighting, pretty-printing, IntelliSense, and more. Its TypeScript features come from the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview), which it offers to install. If types are missing from templates, check that the workspace is trusted and that the [required settings](https://github.com/marko-js/language-server/tree/main/packages/language-tools#editors) are on.
 
-For other editors, you can use the Marko [language server](https://github.com/marko-js/language-server/tree/main) to enhance the developer experience with Marko in your IDE.
+For other editors, you can use the Marko [language server](https://github.com/marko-js/language-server/tree/main) alongside [TypeScript's own](https://github.com/marko-js/language-server/tree/main/packages/language-tools#editors) to enhance the developer experience with Marko in your IDE.
 
 ## Next steps
 
