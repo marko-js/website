@@ -21,7 +21,7 @@ jobs:
       deployments: read
     steps:
       - name: Mark existing preview comment as updating
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -50,7 +50,7 @@ jobs:
             }
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           # The deploy below authenticates with an explicit token URL, so the
           # checkout credential is unused and best not persisted before pnpm install --frozen-lockfile.
@@ -59,7 +59,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -146,7 +146,7 @@ jobs:
           echo "GitHub Pages deployment did not confirm within 5 minutes; posting the link anyway."
 
       - name: Post preview URL to PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |

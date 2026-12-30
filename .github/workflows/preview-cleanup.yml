@@ -14,7 +14,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout gh-pages branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: gh-pages
           # The push below uses an explicit token URL, so the checkout credential
@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Update preview comment
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |

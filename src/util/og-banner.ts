@@ -114,7 +114,7 @@ function loadAssets() {
           "@fontsource",
           "ubuntu",
           "files",
-          "ubuntu-latin-700-normal.woff",
+          "ubuntu-latin-700-normal.woff2",
         ),
       ),
       fs.readFile(assetPath("logomark.svg")),
