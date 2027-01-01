@@ -65,7 +65,9 @@ TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` fi
 }
 ```
 
-A full type check of markojs.com runs about 5x faster than with `mtc` 3.4 on TypeScript 6, using 60% less memory. Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). `mtc` remains for [building packages](../reference/typescript.md#building-packages) of tags and runs on TypeScript 7 or [tsrs](https://github.com/oxc-project/tsrs).
+A full type check of markojs.com runs about 5x faster than with `mtc` 3.4 on TypeScript 6, using 60% less memory. Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). `mtc` remains for [building packages](../reference/typescript.md#building-packages) of tags.
+
+The same config works with [tsrs](https://github.com/oxc-project/tsrs), the Rust port of TypeScript 7: running `tsrs --runExternalCode` checks templates too, and `mtc` uses tsrs when a project installs it.
 
 ## Vitest
 
@@ -167,7 +169,7 @@ Most of the new major versions require Marko 5.44 or 6.6 and Node 22.12 (Node 22
 
 ### TypeScript
 
-- The new language tools require TypeScript 7.1.
+- The new language tools require version 7.1 of TypeScript or tsrs.
 - In `tsconfig.json`, replace `@marko/ts-plugin` with the [content mapper](#typescript-7) and add `.marko-run/*` to `include` for Marko Run apps.
 - Projects using tools that do not support TypeScript 7 yet, such as `typescript-eslint`, can keep [an older TypeScript version beside it](https://github.com/marko-js/language-server/tree/main/packages/type-check#installation).
 - `mtc` drops `--watch` and no longer sets options such as `skipLibCheck`.
