@@ -11,13 +11,15 @@ The CLI has three commands: `dev`, `build`, and `preview`. All commands accept t
 
 ## Server Entry
 
-Most applications use the server that their [adapter](./adapters.md) provides. When an application starts its own, such as an [Express server](./adapters.md#node), the path of the file that starts it is passed to each command:
+Most applications use the server entry that their [adapter](./adapters.md) provides. When an application has its own, such as a file that starts an [Express server](./adapters.md#node) or exports a [request handler](./runtime.md#embedding), its path is passed to each command:
 
 ```sh
 npm exec marko-run dev src/index.ts
 npm exec marko-run build src/index.ts
 npm exec marko-run preview src/index.ts
 ```
+
+For an entry that starts a server, `dev` and `preview` set the `PORT` env variable to the port it should listen on.
 
 ## `dev`
 

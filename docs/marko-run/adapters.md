@@ -34,7 +34,7 @@ export default defineConfig({
 npm install @marko/run-adapter-node
 ```
 
-The adapter's middleware mounts an application's routes in a server of its own. It converts Connect-style requests into [WHATWG requests](https://developer.mozilla.org/en-US/docs/Web/API/Request) and writes [WHATWG responses](https://developer.mozilla.org/en-US/docs/Web/API/Response) back. In development it also serves the application's browser files and applies route edits without restarting the server.
+The adapter's middleware mounts an application's routes in an existing server. It converts Connect-style requests into [WHATWG requests](https://developer.mozilla.org/en-US/docs/Web/API/Request) and writes [WHATWG responses](https://developer.mozilla.org/en-US/docs/Web/API/Response) back. In development it also serves the application's browser files and applies route edits without restarting the server.
 
 The **router middleware** fully handles requests that match a route:
 
@@ -54,19 +54,12 @@ The path of this file is passed to each [CLI command](./cli.md#server-entry):
 ```sh
 npm exec marko-run dev src/index.ts
 npm exec marko-run build src/index.ts
+npm exec marko-run preview src/index.ts
 ```
 
 The CLI sets the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
 
-The `createPlatform` option adds to the [`platform`](./runtime.md#context) that routes receive:
-
-```ts
-routerMiddleware({
-  createPlatform: (platform) => ({ ...platform, startedAt }),
-});
-```
-
-The **match middleware** instead attaches the matched route onto the request object, and the **invoke middleware** responds with it. This is useful when other middleware needs to run between finding a match and invoking the route:
+The **match middleware** instead attaches the matched route to `req.route`, and the **invoke middleware** runs that route to create the response. This is useful when other middleware needs to run between the two steps:
 
 ```ts
 import path from "node:path";
@@ -87,6 +80,14 @@ express()
   })
   .use(invokeMiddleware()) // finally invoke the matched route
   .listen(process.env.PORT);
+```
+
+The router and invoke middleware both accept a `createPlatform` option. It is called with the default [`platform`](./runtime.md#context), which holds the Node.js `request` and `response`, and returns the one that routes receive:
+
+```ts
+routerMiddleware({
+  createPlatform: (platform) => ({ ...platform, db }),
+});
 ```
 
 ## Static
