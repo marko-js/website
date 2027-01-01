@@ -92,11 +92,13 @@ test("stops at the stock limit", async () => {
 
 `@marko/vitest/server` renders templates to HTML in Node, and both entry points clean up generated IDs and resume data in snapshots. The package supports Marko 5 and 6 and renders Storybook stories. The [examples](https://github.com/marko-js/examples) already use it for tests ([examples#70](https://github.com/marko-js/examples/pull/70)).
 
-## Shared Compiler
+## Integrations
 
-`@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 now share one compiler API, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). That API finds tags, tracks each template's dependencies, and returns generated files directly to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). Watch builds in Vite, webpack, and Rollup pick up tags and style files as they are added.
+`@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 now share one compiler API, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). That API finds tags, tracks each template's dependencies, and returns generated files directly to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). A production Vite build of a large component library, server and browser together, takes about 25% less time than before. Watch builds in Vite, webpack, and Rollup pick up tags and style files as they are added.
 
 Marko Run 0.12 builds server and browser together, so custom server entries and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)). Tool authors can use the same [project](../reference/compiler-project.md) and [compiler](../reference/compiler.md) APIs.
+
+Storybook 11 works with Marko through either Vite or webpack, and its newer CSF Next format types each story from the component's `Input` ([storybook#17](https://github.com/marko-js/storybook/pull/17), [storybook#12](https://github.com/marko-js/storybook/pull/12)). On the server, `@marko/fastify` 2 adds Marko 6 and supports Fastify 5 and 6 ([fastify#10](https://github.com/marko-js/fastify/pull/10)).
 
 ## Improvements
 
@@ -105,12 +107,6 @@ Marko Run 0.12 builds server and browser together, so custom server entries and 
 - Marko 5 syntax in a Marko 6 template reports an error naming the replacement, covering tags such as `<while>` and `<include>`, `$` scriptlets, `<for>` arguments, and `on-click("save")` ([marko#4856](https://github.com/marko-js/marko/pull/4856), [marko#4857](https://github.com/marko-js/marko/pull/4857), [marko#4858](https://github.com/marko-js/marko/pull/4858), [marko#4859](https://github.com/marko-js/marko/pull/4859)).
 - Reading `input.renderBody`, which used to render nothing, now errors and points to `input.content` ([marko#4819](https://github.com/marko-js/marko/pull/4819)).
 - Errors for Vue's `@click` and `:title` shorthands suggest `onClick` and `title` ([marko#4861](https://github.com/marko-js/marko/pull/4861)).
-
-### Integrations
-
-- Storybook 11 works with Marko, and its newer CSF Next format types each story from the component's `Input` ([storybook#17](https://github.com/marko-js/storybook/pull/17)).
-- Storybook with webpack now supports Marko 6 ([storybook#12](https://github.com/marko-js/storybook/pull/12)).
-- `@marko/fastify` 2 supports Marko 6 on Fastify 5 and 6 ([fastify#10](https://github.com/marko-js/fastify/pull/10)).
 
 ### Performance
 
@@ -209,10 +205,6 @@ Submitting clears the field right away. If the request fails, the note comes bac
 Persisted pages come first in 2027, with plans for improved loading patterns such as more eager loading and prefetch tags. Feedback from real apps will decide when the option is no longer experimental. Drafts and actions follow, and [preval](october-2026.md#preval) (template code that runs at build time) is still on the way.
 
 Thanks to everyone who built with Marko, filed an issue, or sent a pull request in 2026. Best wishes for the year ahead.
-
-## Community
-
-[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and shared feedback on how they load ([run#347](https://github.com/marko-js/run/issues/347)). [kuitos](https://github.com/kuitos) tracked down why inline scripts ran too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is now out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). A report from [caseycarroll](https://github.com/caseycarroll) led to December's fix for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
 
 ## Further Reading
 
