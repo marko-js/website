@@ -34,28 +34,42 @@ export default defineConfig({
 npm install @marko/run-adapter-node
 ```
 
-Beyond building a standalone server, this adapter provides middleware that converts Connect-style requests into [WHATWG requests](https://developer.mozilla.org/en-US/docs/Web/API/Request) and writes [WHATWG responses](https://developer.mozilla.org/en-US/docs/Web/API/Response) back. This lets an application mount its Marko Run routes inside an existing server.
+The adapter's middleware mounts an application's routes in a server of its own. It converts Connect-style requests into [WHATWG requests](https://developer.mozilla.org/en-US/docs/Web/API/Request) and writes [WHATWG responses](https://developer.mozilla.org/en-US/docs/Web/API/Response) back. In development it also serves the application's browser files and applies route edits without restarting the server.
 
 The **router middleware** fully handles requests that match a route:
 
 ```ts
+import path from "node:path";
 import express from "express";
 import { routerMiddleware } from "@marko/run-adapter-node/middleware";
 
 express()
-  .use("/assets", express.static("assets"))
+  .use(express.static(path.join(import.meta.dirname, "public")))
   .use(routerMiddleware()) // register the router middleware
-  .listen(8080);
+  .listen(process.env.PORT);
 ```
 
-The **match middleware** instead attaches the matched route onto the request object, where it can be invoked later. This is useful when other middleware needs to run between finding a match and invoking the route:
+The path of this file is passed to each [CLI command](./cli.md#server-entry):
+
+```sh
+npm exec marko-run dev src/index.ts
+npm exec marko-run build src/index.ts
+```
+
+The CLI sets the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
+
+The **match middleware** instead attaches the matched route onto the request object, and the **invoke middleware** responds with it. This is useful when other middleware needs to run between finding a match and invoking the route:
 
 ```ts
+import path from "node:path";
 import express from "express";
-import { matchMiddleware } from "@marko/run-adapter-node/middleware";
+import {
+  invokeMiddleware,
+  matchMiddleware,
+} from "@marko/run-adapter-node/middleware";
 
 express()
-  .use("/assets", express.static("assets"))
+  .use(express.static(path.join(import.meta.dirname, "public")))
   .use(matchMiddleware()) // register the match middleware
   .use((req, res, next) => {
     if (req.route) {
@@ -63,14 +77,8 @@ express()
     }
     next();
   })
-  .use((req, res, next) => {
-    if (req.route) {
-      req.route.invoke(req, res, next); // finally invoke the route
-    } else {
-      next();
-    }
-  })
-  .listen(8080);
+  .use(invokeMiddleware()) // finally invoke the matched route
+  .listen(process.env.PORT);
 ```
 
 ## Static

@@ -9,6 +9,16 @@ The CLI has three commands: `dev`, `build`, and `preview`. All commands accept t
 | `-c`, `--config` | Path to a Vite config file (by default, looks for a `vite.config` file with a `.js`, `.cjs`, `.mjs`, `.ts`, or `.mts` extension) |
 | `-e`, `--env`    | Path to a dotenv file                                                                                                            |
 
+## Server Entry
+
+Most applications use the server that their [adapter](./adapters.md) provides. When an application starts its own, such as an [Express server](./adapters.md#node), the path of the file that starts it is passed to each command:
+
+```sh
+npm exec marko-run dev src/index.ts
+npm exec marko-run build src/index.ts
+npm exec marko-run preview src/index.ts
+```
+
 ## `dev`
 
 Starts a development server in watch mode. This is the default command, so both of the following are equivalent:

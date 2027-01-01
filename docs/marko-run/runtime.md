@@ -92,6 +92,11 @@ When more control is needed than an [adapter](./adapters.md) provides, the route
 import * as router from "@marko/run/router";
 ```
 
+> [!TIP]
+> When targeting Node.js servers, the [Node adapter's middleware](./adapters.md#node) already converts requests and responses for Connect-style servers like Express.
+
+A Node.js server that calls the router itself mounts the Node adapter's `importRouterMiddleware` first. In development, this middleware loads the router and serves the application's browser files. In production, it passes every request through.
+
 ### `router.fetch`
 
 ```ts
@@ -108,10 +113,14 @@ This asynchronous function takes a [WHATWG `Request`](https://developer.mozilla.
 Express example:
 
 ```ts
+import path from "node:path";
 import express from "express";
 import * as router from "@marko/run/router";
+import { importRouterMiddleware } from "@marko/run-adapter-node/middleware";
 
 express()
+  .use(express.static(path.join(import.meta.dirname, "public")))
+  .use(importRouterMiddleware())
   .use(async (req, res, next) => {
     const request = createWHATWGRequest(req); // code to create a WHATWG Request from `req`
 
@@ -123,11 +132,8 @@ express()
       next();
     }
   })
-  .listen(3000);
+  .listen(process.env.PORT);
 ```
-
-> [!TIP]
-> When targeting Node.js servers, the [Node adapter's middleware](./adapters.md#node) already performs this request and response conversion for Connect-style servers like Express.
 
 ### `router.match`
 
@@ -150,10 +156,14 @@ function invoke(
 This asynchronous function takes a route object returned by [`router.match`](#routermatch), along with the request and platform data. It produces a response in the same way [`router.fetch`](#routerfetch) does. Together, `match` and `invoke` split `fetch` into its two steps so that other middleware can run in between:
 
 ```ts
+import path from "node:path";
 import express from "express";
 import * as router from "@marko/run/router";
+import { importRouterMiddleware } from "@marko/run-adapter-node/middleware";
 
 express()
+  .use(express.static(path.join(import.meta.dirname, "public")))
+  .use(importRouterMiddleware())
   .use((req, res, next) => {
     res.locals.match = router.match(req.method, req.path);
     next();
@@ -176,7 +186,7 @@ express()
       next();
     }
   })
-  .listen(3000);
+  .listen(process.env.PORT);
 ```
 
 ## Next Steps
