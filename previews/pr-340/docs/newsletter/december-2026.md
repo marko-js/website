@@ -126,10 +126,10 @@ Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next fo
 
 ### Values
 
-- A nested `<for>` or callback reusing a variable name no longer reads the wrong variable ([marko#4868](https://github.com/marko-js/marko/pull/4868)).
+- A nested `<for>` or callback that reuses a variable name can no longer read the wrong variable ([marko#4868](https://github.com/marko-js/marko/pull/4868)).
 - A `<const>` read inside a callback is computed once per update, even when the callback runs for every item in a list ([marko#4873](https://github.com/marko-js/marko/pull/4873)).
-- Text no longer goes blank when a value is aliased, as in `<const/draft=title/>`, or when text combines a child tag's return value with that child's input ([marko#4866](https://github.com/marko-js/marko/pull/4866), [marko#4864](https://github.com/marko-js/marko/pull/4864), [marko#4867](https://github.com/marko-js/marko/pull/4867)).
-- Rest variables such as `...rest` read the same values on the server and in the browser ([marko#4790](https://github.com/marko-js/marko/pull/4790), [marko#4870](https://github.com/marko-js/marko/pull/4870), [marko#4871](https://github.com/marko-js/marko/pull/4871)).
+- Text can no longer go blank on an update when a value has a second name, as in `<const/draft=title/>`, or when text combines a child tag's return value with that child's input ([marko#4866](https://github.com/marko-js/marko/pull/4866), [marko#4864](https://github.com/marko-js/marko/pull/4864), [marko#4867](https://github.com/marko-js/marko/pull/4867)).
+- Some reads through a rest variable such as `...rest` no longer fail or give different values on the server and in the browser ([marko#4790](https://github.com/marko-js/marko/pull/4790), [marko#4870](https://github.com/marko-js/marko/pull/4870), [marko#4871](https://github.com/marko-js/marko/pull/4871)).
 
 ### Async Content
 
@@ -145,9 +145,9 @@ Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next fo
 ### In Brief
 
 - Pages release the DOM nodes and data they resumed from, so removed content can be garbage collected ([marko#4837](https://github.com/marko-js/marko/pull/4837), [marko#4839](https://github.com/marko-js/marko/pull/4839)).
-- Event handlers and dynamic attributes on `<html>` and `<body>` work on server-rendered pages ([marko#4792](https://github.com/marko-js/marko/pull/4792)).
-- A radio group keeps the checked option when its default changes ([marko#4849](https://github.com/marko-js/marko/pull/4849)).
-- CSS module class names stay the same across dev server restarts ([vite#335](https://github.com/marko-js/vite/pull/335)).
+- An event handler or dynamic attribute on `<html>` no longer throws an error in the browser on server-rendered pages ([marko#4792](https://github.com/marko-js/marko/pull/4792)).
+- A radio group can no longer end up with nothing checked when its default changes ([marko#4849](https://github.com/marko-js/marko/pull/4849)).
+- CSS module class names can no longer change after a dev server restart ([vite#335](https://github.com/marko-js/vite/pull/335)).
 - Vitest's watch mode picks up edits to child tags ([vite#332](https://github.com/marko-js/vite/pull/332)).
 - Types such as `Map<string, { a: number }>` parse on tag variables ([htmljs-parser#275](https://github.com/marko-js/htmljs-parser/pull/275)).
 
