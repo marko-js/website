@@ -14,9 +14,9 @@ The CLI has three commands: `dev`, `build`, and `preview`. All commands accept t
 Most applications use the server entry that their [adapter](./adapters.md) provides. When an application has its own, such as a file that starts an [Express server](./adapters.md#node) or exports a [request handler](./runtime.md#embedding), the path of that file is passed to each command:
 
 ```sh
-npm exec marko-run dev src/index.ts
-npm exec marko-run build src/index.ts
-npm exec marko-run preview src/index.ts
+marko-run dev src/index.ts
+marko-run build src/index.ts
+marko-run preview src/index.ts
 ```
 
 For an entry that starts a server, `dev` and `preview` set the `PORT` env variable to the port the server should listen on.
@@ -26,8 +26,8 @@ For an entry that starts a server, `dev` and `preview` set the `PORT` env variab
 Starts a development server in watch mode. This is the default command, so both of the following are equivalent:
 
 ```sh
-npm exec marko-run
-npm exec marko-run dev
+marko-run
+marko-run dev
 ```
 
 | Option         | Description                                                                                                          |
@@ -39,7 +39,7 @@ npm exec marko-run dev
 Creates a production build.
 
 ```sh
-npm exec marko-run build
+marko-run build
 ```
 
 | Option           | Description                                                                 |
@@ -51,7 +51,7 @@ npm exec marko-run build
 Creates a production build and starts a production-like server.
 
 ```sh
-npm exec marko-run preview
+marko-run preview
 ```
 
 | Option           | Description                                                                                                                         |
