@@ -1,6 +1,6 @@
 # Runtime
 
-At build time, Marko Run generates a router from the application's [route files](./file-based-routing.md). For each request, the router creates a **context** object that flows through middleware, handlers, and templates. When using an [adapter](./adapters.md), the runtime is abstracted away. It can also be [embedded](#embedding) in an existing server.
+At build time, Marko Run generates a router from the application's [route files](./file-based-routing.md). For each request, the router creates a **context** object that flows through middleware, handlers, and templates. When using an [adapter](./adapters.md), the runtime is abstracted away. It can also be [embedded](#embedding) in an application's own server entry.
 
 ## Context
 
@@ -86,7 +86,9 @@ The full path checking relies on [generated types](./typescript.md#generated-typ
 
 ## Embedding
 
-A Node.js server such as Express mounts an application's routes with the [Node adapter's middleware](./adapters.md#node). For platforms that call a handler instead, such as Netlify Functions, the router can be imported directly and embedded in an application's own [server entry](./cli.md#server-entry):
+A Node.js server such as Express mounts an application's routes with the [Node adapter's middleware](./adapters.md#node). In development, that middleware is also what loads the router, so the functions below are only available in a Node.js server that uses it.
+
+For platforms that call an exported request handler instead, such as Netlify Functions, the router can be imported directly in an application's own [server entry](./cli.md#server-entry):
 
 ```ts
 import * as router from "@marko/run/router";
@@ -122,7 +124,7 @@ export default async (request, context) => {
 function match(method: string, pathname: string): Route | null;
 ```
 
-This synchronous function takes an HTTP method and path name. It returns an object representing the best matching route (`params` and `meta`), or `null` if no route matches. This is useful when other parts of a server need to know whether a route exists before creating a response.
+This synchronous function takes an HTTP method and path name. It returns an object representing the best matching route (`params` and `meta`), or `null` if no route matches. This is useful when other code needs to know whether a route exists before creating a response.
 
 ### `router.invoke`
 
