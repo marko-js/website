@@ -8,6 +8,7 @@ The Marko newsletter is a monthly summary of shipped work, written for the devel
 ## Archive
 
 - 2026
+  - [December](newsletter/december-2026.md)
   - [November](newsletter/november-2026.md)
   - [October](newsletter/october-2026.md)
   - [September](newsletter/september-2026.md)
