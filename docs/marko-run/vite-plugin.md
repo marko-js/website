@@ -45,6 +45,10 @@ How the router treats trailing slashes in request paths. Marko Run routes are ca
 > [!TIP]
 > The redirect options are recommended for public sites since they ensure each page is served from a single canonical URL, which search engines treat as one page.
 
+### `patches`
+
+Navigates between the application's pages by patching the live document instead of loading a new one, so client state outside the changed content is kept. Defaults to `false`. The option is experimental; the [Patch Protocol](../explanation/patch-protocol.md) page describes what a navigation keeps and the option's current limitations.
+
 ## Next Steps
 
 - [Adapters](./adapters.md)
