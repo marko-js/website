@@ -53,6 +53,7 @@ const EPIC_BY_REPO = {
   "resolve-sync": "Integrations",
   "relative-import-path": "Integrations",
   "testing-library": "Integrations",
+  compat: "Marko",
   storybook: "Integrations",
   webpack: "Integrations",
   rollup: "Integrations",
