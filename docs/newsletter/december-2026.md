@@ -48,7 +48,7 @@ export default defineConfig({
 
 Following a link replaces the content inside `<main>` while the audio keeps playing and the panel stays open. Back and Forward restore recent pages without resubmitting a form, and the static adapter writes each page's patch beside its HTML.
 
-Navigating this way keeps the client state in everything both pages share, such as `<let>` values, text typed into fields, and open panels. It also downloads less: on markojs.com with `patches` on, a page's patch is a median 41% smaller than its HTML, both with Brotli. There is a small extra upfront cost in JavaScript, which later pages reuse.
+Navigating this way keeps client state in everything both pages share while downloading less. That state includes `<let>` values, text typed into fields, and open panels. On markojs.com with `patches` on, a page's patch is a median 41% smaller than its HTML (both with Brotli). There is a small extra upfront cost in JavaScript, which later pages reuse.
 
 Patches require the Tags API on every page, and the patch format may change in a minor release. [Patch Protocol](../explanation/patch-protocol.md) covers forms, caching, and the cookie and proxy rules to check first.
 
