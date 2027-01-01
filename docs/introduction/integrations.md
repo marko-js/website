@@ -28,7 +28,28 @@ Custom build tools and plugins can integrate directly through the [Compiler API]
 
 ## Testing
 
-Marko supports most test runners, through [`@marko/testing-library`](https://github.com/marko-js/testing-library). The official examples use [Vitest](https://vitest.dev/), but [Jest](https://jestjs.io/), [Mocha](https://mochajs.org/), and a variety of other testing frameworks may also be used.
+[`@marko/vitest`](https://github.com/marko-js/vitest-browser-marko) is the recommended way to test templates in projects that use [Vite](https://github.com/marko-js/vite), including [Marko Run](../marko-run/getting-started.md). It mounts a template in a real browser through [Vitest Browser Mode](https://vitest.dev/guide/browser/), where [locators](https://vitest.dev/api/browser/locators) find elements and interact with them as a user would.
+
+```ts
+import { render } from "@marko/vitest";
+import { expect, test } from "vitest";
+
+import QuantityPicker from "./quantity-picker.marko";
+
+test("adds an item", async () => {
+  const screen = await render(QuantityPicker, { quantity: 1 });
+
+  await screen.getByRole("button", { name: "Add one" }).click();
+
+  await expect.element(screen.getByRole("spinbutton")).toHaveValue(2);
+});
+```
+
+Server output is tested in Node with `render` from `@marko/vitest/server`, which returns the rendered HTML as both a string and a parsed DOM element.
+
+The [`@marko/vitest` documentation](https://github.com/marko-js/vitest-browser-marko#readme) covers installation and configuration. The `app` and `library` [examples](https://github.com/marko-js/examples) include a complete setup.
+
+Other test runners, such as [Jest](https://jestjs.io/) and [Mocha](https://mochajs.org/), are supported through [`@marko/testing-library`](https://github.com/marko-js/testing-library).
 
 ## Development
 
