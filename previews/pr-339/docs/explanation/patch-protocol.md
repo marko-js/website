@@ -7,7 +7,7 @@
 > - Enabled per application with the `patches` option
 > - Experimental
 
-A server-rendered page usually starts over on every navigation: the browser discards the document, and with it every `<let>`, focused field and scroll position, then parses and resumes a new one. Persisted pages, built on the patch protocol, keep the document. When a link or form targets another route of the same application, the server renders that route as a **patch**, a stream of updates the live page applies to what it already shows. Structure that is new to the page is created from shells the response carries, server values are written in place, and everything else keeps the state it had.
+A server-rendered page usually starts over on every navigation: the browser discards the document, and with it every `<let>`, focused field and scroll position, then parses and resumes a new one. Persisted pages, built on the patch protocol, keep the document. When a link or form targets another route of the same application, the server renders that route as a **patch**, a stream of updates the live page applies to what it already shows. Structure that is new to the page is created from markup in the response, server values are written in place, and everything else keeps the state it had.
 
 No HTML is compared on either side. The compiler knows every spot where a server value can end up, so a patch writes values straight to those spots, and elements unrelated to server data are left alone.
 
@@ -50,12 +50,9 @@ A handled navigation requests the page's patch, at its path with a final `!` (`/
 - A form submitted again while its earlier submission is in flight stops the earlier one and sends the new one, as a browser does.
 - A `204` or `205` response leaves the page as it is.
 
-> [!CAUTION]
-> Back can show information from before a sign-out or account switch. Use `rel="external"` on the form to leave the navigation to the browser. The browser can also [restore an earlier page](https://web.dev/articles/bfcache#update_stale_or_sensitive_data_after_bfcache_restore).
-
 A handler can render a page or redirect to one. The router applies a patch even when the page shows validation errors or renders [`+404` or `+500`](../marko-run/file-based-routing.md#special-files). A `+500` page lets the application show an error when a handler throws.
 
-For a handler that returns a download, JSON or its own HTML, give the link or form `rel="external"` so the browser makes a single request. Otherwise the handler can run twice and a `POST` can repeat a write.
+A link that downloads a file takes the `download` attribute. Any other link or form whose handler returns a file, JSON or its own HTML takes `rel="external"`. Either way the browser makes a single request. Otherwise the handler can run twice and a `POST` can repeat a write.
 
 Use `rel="external"` for a public file whose URL also matches a route. For example, if `/docs/$$rest` handles documentation pages, `<a href="/docs/manual.txt" rel="external">Manual</a>` opens `public/docs/manual.txt` directly. Otherwise the router requests `/docs/manual.txt!`, which can return the documentation page.
 
@@ -69,13 +66,13 @@ If the router cannot apply a patch, the browser loads the destination as a docum
 
 ## Patch Requests
 
-The router sends each patch request with an `x-marko-patch` header naming the page's build, the shells it holds and any shells it needs to restore a [caught error](#caught-errors). Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the patch for a page that holds nothing.
+The router sends each patch request with an `x-marko-patch` header naming the page's build and any markup the server can leave out. Marko Run's server answers a request from a page of another build with a `412`, without running the route's handlers, and the router loads the URL as a document instead, or lets the browser submit the form again. A request with neither `x-marko-patch` nor `Sec-Fetch-Dest`, such as a crawler's, gets the same patch as the first navigation from a newly loaded page.
 
 Two locks keep another site from reading a patch through a `<script src>`. The browser marks that request, like its own load or embed of the URL, with a [`Sec-Fetch-Dest`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest) header other than `empty`, and Marko Run's server answers it with the page at that path rather than a patch. And Marko Run's server sends every patch with `Cross-Origin-Resource-Policy: same-origin`, which keeps the browser from handing a patch to another site's page.
 
 ## Caching
 
-A patch uses the route's `cache-control`. If the route sets that header, the response also varies on `x-marko-patch` from the first request. This keeps a cache from serving an earlier patch to a page that now needs a missing shell. The default is `private, no-store`.
+A patch uses the route's `cache-control`. If the route sets that header, the response also varies on `x-marko-patch` from the first request. This keeps a cache from serving an earlier patch to a page that needs markup the patch left out. The default is `private, no-store`.
 
 A CDN in front of a cached route must respect `Vary`, or skip caching for requests whose path ends in `!`.
 
@@ -205,32 +202,18 @@ Patches apply to the pages Marko Run renders from [route files](../marko-run/fil
 
 Templates must use the [Tags API](./class-vs-tags-api.md).
 
-## Page Size
-
-Every page includes the client router and the part of the patch runtime its templates use, including pages that otherwise ship no JavaScript. The application template every page loads grows by about 80 B minified (about 10 B with brotli) for each page, for its route pattern, branch and lazy import, and its route patterns let every visitor read the paths of all its pages. A patch build also keeps the client code of every `<let>`, as if something assigned it, and of every `@catch` and `@placeholder`, so a client render or a patch can show them. A page's HTML also carries the markers and values a later patch updates, so a document is larger than the same page built without `patches`.
-
-A patch carries a value for each place server data reaches, even when that value is unchanged. The server knows which shells the page holds from the request header. It leaves out those shells and values the page renders from its own state.
-
 ## Limitations
 
 The following cases behave differently from a document load or a client render.
 
 ### Per-Request Values
 
-Pass values that vary between requests through `input` or `$global` so Marko can update them on navigation. For example, read a feature flag in middleware and show a sale banner with `<if=$global.data.flags.sale>`. For `<await>`, pass a fresh promise through `input` or `$global` on each request.
+Pass values that vary between requests through `input` or `$global` so Marko can update them on navigation. For example, read a feature flag in middleware and show a sale banner with `<if=$global.data.flags.sale>`.
 
 ### Caught Errors
 
-When the server renders a catch and the page needs the body's HTML, the next patch request names the missing shell. The server sends it when it reaches that body. For example, a failed search can show an error and the next search can restore the results without losing edits outside the `<try>`.
-
-### Stylesheets
-
-CSS that a page loaded stays applied after navigating away from it. Scoping a page's styles to its own markup keeps them off the pages that follow.
+When content inside a [`<try>`](../reference/core-tag.md#try) throws on the server, the page shows the `@catch` until a later navigation renders the content without an error. The content then starts with new state. For example, a failed search can show an error and the next search can restore the results without losing edits outside the `<try>`.
 
 ### Patch URLs
 
 A page's patch URL extends the page's path, so a rule written for exactly that path misses it. A CDN, proxy or firewall rule for `/admin/*`, and a cookie with `Path=/admin`, cover `/admin/users!`, while a rule for exactly `/admin` misses `/admin!`. A rule matching `/admin*` or `^/admin(!|/.*)?$` covers the whole section, and a cookie the section's top page reads takes a path above it (`Path=/`). Marko Run's own middleware runs for every patch, since it routes by the page's path. With the static adapter, the patch of `/admin` is `/admin.js`, which `/admin*` matches too.
-
-### Older Browsers
-
-In browsers older than Chrome 112, Firefox 111 and Safari 16.4, a form the router submits leaves out the `name` and `value` of the button that submitted it, so a form with several submit buttons cannot tell them apart there.

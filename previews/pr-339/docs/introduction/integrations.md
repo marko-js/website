@@ -4,9 +4,9 @@ In addition to Marko itself, the core team maintains a variety of integrations a
 
 ## Editor Tooling
 
-[Marko VSCode](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) includes _all_ editor tooling, so if it is installed no other editor setup is necessary.
+[Marko VSCode](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) includes _all_ Marko editor tooling, and offers to install the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) that type checks templates.
 
-The [Language Server](https://github.com/marko-js/language-server) provides syntax highlighting, IntelliSense, type checking, and accessibility hints for Marko files in any editor that supports the Language Server Protocol.
+The [Language Server](https://github.com/marko-js/language-server) provides IntelliSense, formatting, and accessibility hints for Marko files in any editor that supports the Language Server Protocol. Type checking comes from [TypeScript's own language server](https://github.com/marko-js/language-server/tree/main/packages/language-tools#editors), running alongside it.
 
 > [!TIP]
 > For more information about type checking in Marko, check out [the TypeScript reference](../reference/typescript.md).
@@ -32,4 +32,4 @@ Marko supports most test runners, through [`@marko/testing-library`](https://git
 
 ## Development
 
-[Storybook](https://storybook.js.org/) can be used to preview components using [`@storybook/marko`](https://github.com/storybookjs/marko).
+[Storybook](https://storybook.js.org/) can be used to preview components using [`@storybook/marko`](https://github.com/marko-js/storybook).

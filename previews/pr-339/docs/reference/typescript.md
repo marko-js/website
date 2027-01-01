@@ -4,22 +4,49 @@ Marko’s TypeScript support offers in-editor error checking, makes refactoring 
 
 ## Enabling TypeScript in your Marko project
 
+TypeScript 7.1 and later reads `.marko` files through a [content mapper](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/), which `@marko/language-tools` provides:
+
+```sh
+npm install -D typescript@latest @marko/language-tools@latest
+```
+
 There are two (non-exclusive) ways to add TypeScript to a Marko project:
 
-- **For sites and web apps**, [a `tsconfig.json` file](https://www.typescriptlang.org/docs/handbook/tsconfig-json.html) at the project root is the only requirement:
+- **For sites and web apps**, [a `tsconfig.json` file](https://www.typescriptlang.org/docs/handbook/tsconfig-json.html) at the project root that names the content mapper is the only requirement:
 
-  ```text
-  src/
-  package.json
-  tsconfig.json
+  ```json
+  {
+    "include": ["src/**/*"],
+    "contentMappers": [
+      { "package": "@marko/language-tools", "extensions": [".marko"] }
+    ],
+    "compilerOptions": {
+      "noEmit": true
+    }
+  }
   ```
 
-- **For [packages of Marko tags](./custom-tag.md#installed-custom-tags)**, publish the output of [`@marko/type-check`](#ci-type-checking). Next to each `.marko` file it emits a `.d.marko` file holding the tag's types, which exposes type-checking and autocomplete for the published tags.
+- **For [packages of Marko tags](./custom-tag.md#installed-custom-tags)**, publish the output of [`@marko/type-check`](#building-packages). Next to each `.marko` file it emits a `.d.marko.ts` file holding the tag's types, which exposes type-checking and autocomplete for the published tags.
+
+The content mapper replaces `@marko/ts-plugin`, which is no longer necessary in `compilerOptions.plugins`. The [upgrade notes](https://github.com/marko-js/language-server/tree/main/packages/type-check#upgrading-from-version-3) list the other changes since version 3 of the language tools. TypeScript 7 can also be [installed beside an older version](https://github.com/marko-js/language-server/tree/main/packages/type-check#installation) that other tools depend on.
 
 > [!TIP]
 > A codebase that mixes JavaScript and TypeScript, such as one migrating incrementally, can override these defaults by setting `"script-lang"` to `"ts"` or `"js"` in a `marko.json`.
 >
 > Marko will crawl up the directory looking for a `marko.json` with `script-lang` defined, allowing folders to opt in to or out of TypeScript.
+
+### CSS Modules
+
+Listing `.module.css` in the content mapper's `extensions` types the imports of those files as objects of the class names and ids written in them. The same applies to `.module.scss` and `.module.less`.
+
+```json
+"contentMappers": [
+  {
+    "package": "@marko/language-tools",
+    "extensions": [".marko", ".module.css"]
+  }
+]
+```
 
 ## Typing `input`
 
@@ -398,6 +425,25 @@ The types of attribute values can _usually_ be inferred. When needed, you can as
 />
 ```
 
+### Tag Variable Types
+
+A [tag variable](./language.md#tag-variables) has the type of the value it is given. When a [`<let>`](./core-tag.md#let) starts with a narrower value than it later holds, `as` widens the initial value:
+
+```marko
+<let/selected=null as string | null>
+
+<button onClick() { selected = "first" }>Select</button>
+```
+
+### Suppressing Errors
+
+A `// @ts-expect-error` or `// @ts-ignore` comment above a tag applies to its opening tag:
+
+```marko
+// @ts-expect-error `size` is missing from the published types
+<library-card size="large"/>
+```
+
 ## JSDoc Support
 
 For existing projects that want to incrementally add type safety, adding full TypeScript support is a big leap. This is why Marko also includes full support for [incremental typing via JSDoc](https://www.typescriptlang.org/docs/handbook/intro-to-js-ts.html).
@@ -429,12 +475,45 @@ Once that has been enabled, you can start by typing the input with JSDoc. Here's
 
 ## CI Type Checking
 
-For type checking Marko files outside of your editor there is the [`@marko/type-check` cli](https://github.com/marko-js/language-server/tree/main/packages/type-check). See the CLI documentation for more information.
+TypeScript also checks `.marko` files outside of the editor. A content mapper is code from the project's dependencies, so running it requires the `--runExternalCode` flag:
+
+```sh
+tsc --runExternalCode
+```
+
+### Building Packages
+
+The [`@marko/type-check` cli](https://github.com/marko-js/language-server/tree/main/packages/type-check) builds packages of Marko tags. Its `mtc` command runs `tsc --build --runExternalCode`, then writes each template, with its types removed, next to the emitted JavaScript.
+
+```sh
+npm install -D @marko/type-check@latest
+npx mtc
+```
+
+The `tsconfig.json` of a package emits declarations into a separate directory:
+
+```json
+{
+  "include": ["src/**/*"],
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] }
+  ],
+  "compilerOptions": {
+    "declaration": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "outDir": "dist",
+    "rootDir": "src"
+  }
+}
+```
+
+Packages containing JavaScript files also set [`allowJs`](https://www.typescriptlang.org/tsconfig/#allowJs), which includes them in the output.
 
 ## Profiling Performance
 
 The [`--generateTrace`](https://www.typescriptlang.org/tsconfig/#generateTrace) flag can be used to determine the parts of a codebase which are using the most resources during type checking.
 
 ```sh
-mtc --generateTrace TRACE_DIR
+tsc --runExternalCode --generateTrace TRACE_DIR
 ```
