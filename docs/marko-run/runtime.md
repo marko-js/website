@@ -1,6 +1,6 @@
 # Runtime
 
-At build time, Marko Run generates a router from the application's [route files](./file-based-routing.md). For each request, the router creates a **context** object that flows through middleware, handlers, and templates. When using an [adapter](./adapters.md), the runtime is abstracted away. It can also be [embedded](#embedding) in an application's own server entry.
+At build time, Marko Run generates a router from the application's [route files](./file-based-routing.md). For each request, the router creates a **context** object that flows through middleware, handlers, and templates. When using an [adapter](./adapters.md), the runtime is abstracted away. It can also be [embedded](#embedding) in an existing server.
 
 ## Context
 
@@ -86,13 +86,14 @@ The full path checking relies on [generated types](./typescript.md#generated-typ
 
 ## Embedding
 
-A Node.js server such as Express mounts an application's routes with the [Node adapter's middleware](./adapters.md#node). In development, that middleware is also what loads the router, so the functions below are only available in a Node.js server that uses it.
-
-For platforms that call an exported request handler instead, such as Netlify Functions, the router can be imported directly in an application's own [server entry](./cli.md#server-entry):
+When more control is needed than an [adapter](./adapters.md) provides, the router can be imported directly and embedded in an existing server:
 
 ```ts
 import * as router from "@marko/run/router";
 ```
+
+> [!IMPORTANT]
+> In development, the [Node adapter's middleware](./adapters.md#node) is what loads the router. A Node.js server that calls the functions below must register one first, such as `matchMiddleware()`, or they throw.
 
 ### `router.fetch`
 
@@ -107,7 +108,31 @@ This asynchronous function takes a [WHATWG `Request`](https://developer.mozilla.
 - a `404` status response if no route matches the requested path
 - a `500` status response if an uncaught error occurs
 
-Netlify example:
+Express example:
+
+```ts
+import express from "express";
+import * as router from "@marko/run/router";
+
+express()
+  .use(async (req, res, next) => {
+    const request = createWHATWGRequest(req); // code to create a WHATWG Request from `req`
+
+    const response = await router.fetch(request, { req, res });
+
+    if (response) {
+      applyResponse(response, res); // code to apply a WHATWG Response to `res`
+    } else {
+      next();
+    }
+  })
+  .listen(process.env.PORT);
+```
+
+> [!TIP]
+> When targeting Node.js servers, the [Node adapter's middleware](./adapters.md#node) already performs this request and response conversion for Connect-style servers like Express.
+
+Platforms such as Netlify Functions call an exported request handler instead, which can return the response directly:
 
 ```ts
 import * as router from "@marko/run/router";
@@ -124,7 +149,7 @@ export default async (request, context) => {
 function match(method: string, pathname: string): Route | null;
 ```
 
-This synchronous function takes an HTTP method and path name. It returns an object representing the best matching route (`params` and `meta`), or `null` if no route matches. This is useful when other code needs to know whether a route exists before creating a response.
+This synchronous function takes an HTTP method and path name. It returns an object representing the best matching route (`params` and `meta`), or `null` if no route matches. This is useful when other parts of a server need to know whether a route exists before creating a response.
 
 ### `router.invoke`
 
@@ -136,20 +161,36 @@ function invoke(
 ): Promise<Response | void>;
 ```
 
-This asynchronous function takes a route object returned by [`router.match`](#routermatch), along with the request and platform data. It produces a response in the same way [`router.fetch`](#routerfetch) does. Together, `match` and `invoke` split `fetch` into its two steps so that other code can run in between:
+This asynchronous function takes a route object returned by [`router.match`](#routermatch), along with the request and platform data. It produces a response in the same way [`router.fetch`](#routerfetch) does. Together, `match` and `invoke` split `fetch` into its two steps so that other middleware can run in between:
 
 ```ts
+import express from "express";
 import * as router from "@marko/run/router";
 
-export default async (request, context) => {
-  const { pathname } = new URL(request.url);
-  const match = router.match(request.method, pathname);
+express()
+  .use((req, res, next) => {
+    res.locals.match = router.match(req.method, req.path);
+    next();
+  })
 
-  // ...other code which can check `match`
+  // ...other middleware which can check `res.locals.match`
 
-  const response = match && (await router.invoke(match, request, context));
-  return response ?? new Response("Not Found", { status: 404 });
-};
+  .use(async (req, res, next) => {
+    if (!res.locals.match) {
+      next();
+      return;
+    }
+
+    const request = createWHATWGRequest(req); // code to create a WHATWG Request from `req`
+    const response = await router.invoke(res.locals.match, request, { req, res });
+
+    if (response) {
+      applyResponse(response, res); // code to apply a WHATWG Response to `res`
+    } else {
+      next();
+    }
+  })
+  .listen(process.env.PORT);
 ```
 
 ## Next Steps
