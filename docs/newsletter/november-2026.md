@@ -196,3 +196,4 @@ It will ship once TypeScript 7.1 is stable.
 ## Further Reading
 
 - [October 2026](october-2026.md)
+- [December 2026](december-2026.md)
