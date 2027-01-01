@@ -94,7 +94,7 @@ test("stops at the stock limit", async () => {
 
 ## Shared Compiler
 
-Marko's build tools now share a new compiler API that finds tags, tracks what each template depends on, and hands the generated files straight to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). `@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 all use it, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). Watch builds also pick up tags and style files as they are added.
+`@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 now share one compiler API, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). That API finds tags, tracks each template's dependencies, and returns generated files directly to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). Watch builds in Vite, webpack, and Rollup pick up tags and style files as they are added.
 
 Marko Run 0.12 builds server and browser together, so custom server entries and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)). Tool authors can use the same [project](../reference/compiler-project.md) and [compiler](../reference/compiler.md) APIs.
 
