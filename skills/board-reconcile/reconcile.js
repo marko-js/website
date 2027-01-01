@@ -53,6 +53,12 @@ const EPIC_BY_REPO = {
   "resolve-sync": "Integrations",
   "relative-import-path": "Integrations",
   "testing-library": "Integrations",
+  storybook: "Integrations",
+  webpack: "Integrations",
+  rollup: "Integrations",
+  jest: "Integrations",
+  express: "Integrations",
+  "writable-dom": "Integrations",
   examples: "Community/Examples",
   cli: "Community/Examples",
 };
@@ -234,7 +240,7 @@ const isBot = (login) =>
 const refOf = (pr) => `${pr.repository.name}#${pr.number}`;
 
 const prefixOf = (title) => {
-  const m = /^([a-z]+)(\(|:)/.exec(title ?? "");
+  const m = /^([a-z]+)(\(|!?:)/.exec(title ?? "");
   return m ? m[1] : null;
 };
 
