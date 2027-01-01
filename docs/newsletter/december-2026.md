@@ -6,7 +6,7 @@
 > - TypeScript 7 reads `.marko` files directly and checks markojs.com about 5x faster
 > - A new `@marko/vitest` package tests components in a real browser
 > - Vite, webpack, Rollup, and Jest plugins share a new compiler API and support Marko 6
-> - Coming in 2027: optimistic updates, patch prefetching, and preval
+> - Coming in 2027: optimistic updates, better loading patterns, and preval
 
 Happy New Year! 🎉 Persisted pages missed Christmas by a week but made it out in the last hours of 2026. TypeScript 7 support, a Vitest package, and new major versions of most Marko integrations shipped with them, so the [Upgrade Notes](#upgrade-notes) are longer than usual.
 
@@ -206,13 +206,13 @@ Submitting clears the field right away. If the request fails, the note comes bac
 
 ### Into 2027
 
-Persisted pages come first in 2027. Feedback from real apps will decide when the option is no longer experimental, and patch prefetching before a click is planned for Marko Run ([run#347](https://github.com/marko-js/run/issues/347)). Drafts and actions follow, and [preval](october-2026.md#preval) (template code that runs at build time) is still on the way.
+Persisted pages come first in 2027. Feedback from real apps will decide when the option is no longer experimental, and better loading patterns are planned, such as more eager loading and prefetch tags. Drafts and actions follow, and [preval](october-2026.md#preval) (template code that runs at build time) is still on the way.
 
 Thanks to everyone who built with Marko, filed an issue, or sent a pull request in 2026, and best wishes for the year ahead.
 
 ## Community
 
-[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and asked for prefetching, now on the list for 2027. [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). A report from [caseycarroll](https://github.com/caseycarroll) led to December's fix for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
+[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and shared early feedback on how they load ([run#347](https://github.com/marko-js/run/issues/347)). [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). A report from [caseycarroll](https://github.com/caseycarroll) led to December's fix for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
 
 ## Further Reading
 
