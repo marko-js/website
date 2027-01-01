@@ -142,11 +142,6 @@ Marko Run 0.12 builds server and browser together, so custom server entries and 
 - The static adapter ignores query strings when following links, so `/users/1?tab=posts` writes `users/1.html` ([run#359](https://github.com/marko-js/run/pull/359)).
 - The dev server no longer hangs when the root layout is restored or many routes change at once, as in a `git checkout` ([run#361](https://github.com/marko-js/run/pull/361)).
 
-### Marko 5
-
-- Two `<await>` tags rejecting on the same page no longer crash the server ([marko#4882](https://github.com/marko-js/marko/pull/4882)).
-- Removing keyed content no longer destroys a live component beside it ([marko#4798](https://github.com/marko-js/marko/pull/4798)).
-
 ### In Brief
 
 - Pages release the DOM nodes and data they resumed from, so removed content can be garbage collected ([marko#4837](https://github.com/marko-js/marko/pull/4837), [marko#4839](https://github.com/marko-js/marko/pull/4839)).
@@ -216,7 +211,7 @@ Thanks to everyone who built with Marko, filed an issue, or sent a pull request 
 
 ## Community
 
-[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and asked for prefetching, now on the list for 2027. [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). [andrewdowis](https://github.com/andrewdowis) and [caseycarroll](https://github.com/caseycarroll) reported issues that led to December's fixes for keyed-content removal ([marko#4798](https://github.com/marko-js/marko/pull/4798)) and type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
+[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and asked for prefetching, now on the list for 2027. [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). A report from [caseycarroll](https://github.com/caseycarroll) led to December's fix for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
 
 ## Further Reading
 
