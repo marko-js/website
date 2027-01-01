@@ -2,11 +2,11 @@
 
 > [!TLDR]
 >
-> - Experimental persisted pages let links and forms update the page in place without losing client state
-> - TypeScript 7 reads `.marko` files directly and checks markojs.com about 5x faster
-> - A new `@marko/vitest` package tests components in a real browser
-> - Vite, webpack, Rollup, and Jest plugins share a new compiler API and support Marko 6
-> - Coming in 2027: optimistic updates, improved loading patterns, and preval
+> - Persisted pages are out (experimental)
+> - With TypeScript 7 support, `mtc` is no longer necessary
+> - `@marko/vitest` for browser tests
+> - New compiler API and faster builds
+> - Next: optimistic updates and preval
 
 Happy New Year! 🎉 Persisted pages missed Christmas by a week but made it out in the last hours of 2026. TypeScript 7 support, a Vitest package, and new major versions of most Marko integrations shipped with them, so the [Upgrade Notes](#upgrade-notes) are longer than usual.
 
@@ -52,9 +52,11 @@ Navigating this way keeps client state in everything both pages share while down
 
 Patches require the Tags API on every page, and the patch format may change in a minor release. [Patch Protocol](../explanation/patch-protocol.md) covers forms, caching, and the cookie and proxy rules to check first.
 
+Optimistic updates and better loading patterns are next, as described in [Coming Soon](#coming-soon).
+
 ## TypeScript 7
 
-TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` files directly ([language-server#682](https://github.com/marko-js/language-server/pull/682)). `tsc --runExternalCode` type checks templates alongside the rest of a project, and `.ts` files import them with their types. In VS Code, the TypeScript 7 extension provides hover, completion, and rename in templates. Projects opt in via `tsconfig.json`:
+TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` files directly ([language-server#682](https://github.com/marko-js/language-server/pull/682)). Apps type check templates with `tsc --runExternalCode` instead of `mtc`, and `.ts` files import templates with their types. In VS Code, the TypeScript 7 extension provides hover, completion, and rename in templates. Projects opt in via `tsconfig.json`:
 
 ```json
 {
@@ -65,9 +67,9 @@ TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` fi
 }
 ```
 
-Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). A full type check of markojs.com runs about 5x faster and uses 60% less memory than with `mtc` 3.4 on TypeScript 6. `mtc` still handles [building packages](../reference/typescript.md#building-packages) of tags.
+Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). A full type check of markojs.com runs about 5x faster and uses 60% less memory than with `mtc` 3.4 on TypeScript 6. `mtc` remains for [building packages](../reference/typescript.md#building-packages) of tags.
 
-The same `tsconfig.json` works with [tsrs](https://github.com/oxc-project/tsrs), the Rust port of TypeScript 7. `tsrs --runExternalCode` type checks templates, and `mtc` prefers tsrs when both are installed.
+The same `tsconfig.json` works with [tsrs](https://github.com/oxc-project/tsrs), the Rust port of TypeScript 7, through `tsrs --runExternalCode`.
 
 ## Vitest
 
@@ -96,31 +98,27 @@ test("stops at the stock limit", async () => {
 
 `@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 now share one compiler API, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). That API finds tags, tracks template dependencies, and returns generated files directly to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). A production Vite build of a large component library, server and browser together, takes about 25% less time than with the previous versions. Watch builds in Vite, webpack, and Rollup pick up tags and style files as they are added.
 
-Editors, linters, and other tools can resolve tags and tag libraries through the [project API](../reference/compiler-project.md) without loading the full compiler, as Marko's language tools now do ([language-server#682](https://github.com/marko-js/language-server/pull/682)). The [compiler](../reference/compiler.md) also works in browsers without bundler config or Node shims, which is how the [playground](/playground) runs it ([website#336](https://github.com/marko-js/website/pull/336)).
-
 Marko Run 0.12 builds server and browser together, so custom [server entries](../marko-run/cli.md#server-entry) and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)).
 
 Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next format types each story from the component's `Input` ([storybook#17](https://github.com/marko-js/storybook/pull/17), [storybook#12](https://github.com/marko-js/storybook/pull/12)). On the server, `@marko/fastify` 2 adds Marko 6 and supports Fastify 5 and 6 ([fastify#10](https://github.com/marko-js/fastify/pull/10)).
 
 ## Improvements
 
-### Migration Errors
+### Migration and Agents
 
-- Marko 5 syntax in a Marko 6 template reports an error naming the replacement, covering tags such as `<while>` and `<include>`, `$` scriptlets, `<for>` arguments, and `on-click("save")` ([marko#4856](https://github.com/marko-js/marko/pull/4856), [marko#4857](https://github.com/marko-js/marko/pull/4857), [marko#4858](https://github.com/marko-js/marko/pull/4858), [marko#4859](https://github.com/marko-js/marko/pull/4859)).
-- Reading `input.renderBody`, which used to render nothing, now errors and points to `input.content` ([marko#4819](https://github.com/marko-js/marko/pull/4819)).
-- Errors for Vue's `@click` and `:title` shorthands suggest `onClick` and `title` ([marko#4861](https://github.com/marko-js/marko/pull/4861)).
+- Marko 5 syntax in a Marko 6 template, such as `<include>`, `$` scriptlets, or `input.renderBody`, reports an error naming the replacement ([marko#4856](https://github.com/marko-js/marko/pull/4856), [marko#4857](https://github.com/marko-js/marko/pull/4857), [marko#4858](https://github.com/marko-js/marko/pull/4858), [marko#4859](https://github.com/marko-js/marko/pull/4859), [marko#4819](https://github.com/marko-js/marko/pull/4819)).
+- The cheat sheet shipped with `marko` is under 9 KB so agents read all of it, and [`playground.md`](https://markojs.com/playground.md) shows them how to share runnable code as a playground link ([marko#4853](https://github.com/marko-js/marko/pull/4853), [website#330](https://github.com/marko-js/website/pull/330)).
+
+### Tooling
+
+- Tools resolve tags through the new [project API](../reference/compiler-project.md) without loading the full compiler, and the [compiler](../reference/compiler.md) runs in browsers without bundler config or Node shims ([language-server#682](https://github.com/marko-js/language-server/pull/682), [website#336](https://github.com/marko-js/website/pull/336)).
 
 ### Performance
 
-- A keyed [`<for>`](../reference/core-tag.md#for) that highlights a selected row skips selection work when creating rows with nothing selected, and updates only the matching row on the first selection ([marko#4833](https://github.com/marko-js/marko/pull/4833)).
+- Selecting a row in a large keyed [`<for>`](../reference/core-tag.md#for) is cheaper, both when rows are created and on the first selection ([marko#4833](https://github.com/marko-js/marko/pull/4833)).
 - Pages omit data used only by a hidden `<if>` or empty `<for>` that the browser can never open ([marko#4832](https://github.com/marko-js/marko/pull/4832)).
 - Attaching click handlers to 10,000 new elements takes 38.5% less CPU time in an isolated Chromium benchmark ([marko#4830](https://github.com/marko-js/marko/pull/4830)).
 - Looking up tags by name during builds takes about half as long in apps with large component libraries ([marko#4877](https://github.com/marko-js/marko/pull/4877)).
-
-### Coding Agents
-
-- The cheat sheet shipped with `marko` is under 9 KB, so agents read it all instead of skipping parts ([marko#4853](https://github.com/marko-js/marko/pull/4853)).
-- [`playground.md`](https://markojs.com/playground.md) explains how to build a playground link by hand, so agents can share runnable Marko code ([website#330](https://github.com/marko-js/website/pull/330)).
 
 ## Fixes
 
@@ -128,7 +126,8 @@ Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next fo
 
 - A nested `<for>` or callback that reuses a variable name can no longer read the wrong variable ([marko#4868](https://github.com/marko-js/marko/pull/4868)).
 - A `<const>` read inside a callback is computed once per update, even when the callback runs for every item in a list ([marko#4873](https://github.com/marko-js/marko/pull/4873)).
-- Text can no longer go blank on an update when a value has a second name, as in `<const/draft=title/>`, or when text combines a child tag's return value with that child's input ([marko#4866](https://github.com/marko-js/marko/pull/4866), [marko#4864](https://github.com/marko-js/marko/pull/4864), [marko#4867](https://github.com/marko-js/marko/pull/4867)).
+- Text showing a value under a second name, as in `<const/draft=title/>`, no longer goes blank on an update ([marko#4866](https://github.com/marko-js/marko/pull/4866)).
+- Text combining a child tag's return value with that child's input no longer goes blank on an update ([marko#4864](https://github.com/marko-js/marko/pull/4864), [marko#4867](https://github.com/marko-js/marko/pull/4867)).
 - Reads through a rest variable such as `...rest` can no longer fail on the server or give a different value in the browser ([marko#4790](https://github.com/marko-js/marko/pull/4790), [marko#4870](https://github.com/marko-js/marko/pull/4870), [marko#4871](https://github.com/marko-js/marko/pull/4871)).
 
 ### Async Content
@@ -170,7 +169,8 @@ Most of the new major versions require Marko 5.44 or 6.6 and Node 22.12 (Node 22
 - The new language tools require version 7.1 of TypeScript or tsrs.
 - In `tsconfig.json`, replace `@marko/ts-plugin` with the [content mapper](#typescript-7) and add `.marko-run/*` to `include` for Marko Run apps.
 - Projects using tools that do not support TypeScript 7 yet, such as `typescript-eslint`, can keep [an older TypeScript version beside it](https://github.com/marko-js/language-server/tree/main/packages/type-check#installation).
-- `mtc` drops `--watch` and no longer sets options such as `skipLibCheck`.
+- Apps replace `mtc` with `tsc --runExternalCode` for type checking.
+- When building packages, `mtc` no longer supports `--watch` or sets options such as `skipLibCheck`.
 - TypeScript 7 does not support Yarn Plug'n'Play, so projects using it require `nodeLinker: node-modules` for type checking.
 
 ### Templates

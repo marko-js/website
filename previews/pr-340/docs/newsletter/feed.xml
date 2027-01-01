@@ -12,7 +12,7 @@
 <link>https://markojs.com/docs/newsletter/december-2026</link>
 <guid>https://markojs.com/docs/newsletter/december-2026</guid>
 <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
-<description>Experimental persisted pages let links and forms update the page in place without losing client state TypeScript 7 reads .marko files directly and checks markojs.com about 5x faster A new @marko/vitest package tests components in a real browser Vite, webpack, Rollup, and Jest plugins share a new compiler API and support Marko 6 Coming in 2027: optimistic updates, improved loading patterns, and preval</description>
+<description>Persisted pages are out (experimental) With TypeScript 7 support, mtc is no longer necessary @marko/vitest for browser tests New compiler API and faster builds Next: optimistic updates and preval</description>
 </item>
 <item>
 <title>Marko in November 2026</title>
