@@ -2,7 +2,7 @@
 
 > [!TLDR]
 >
-> - Persisted pages are ready to try: links and forms update the page instead of reloading it, so its state stays put
+> - Experimental persisted pages let links and forms update the page in place without losing client state
 > - TypeScript 7 reads `.marko` files directly and checks markojs.com about 5x faster
 > - A new `@marko/vitest` package tests components in a real browser
 > - Vite, webpack, Rollup, and Jest plugins share a new compiler API and support Marko 6
@@ -48,7 +48,7 @@ export default defineConfig({
 
 Following a link replaces the content inside `<main>` while the audio keeps playing and the panel stays open. Back and Forward restore recent pages without resubmitting a form, and the static adapter writes each page's patch beside its HTML.
 
-Navigating this way keeps the page's client state and still downloads less. On markojs.com with `patches` on, a page's patch is a median 41% smaller than its HTML after Brotli. The trade-off is a larger first load, with the router and patch runtime adding about 16 kB of gzipped JavaScript to a docs page.
+Navigating this way keeps the client state in everything both pages share, such as `<let>` values, text typed into fields, and open panels. It also downloads less: on markojs.com with `patches` on, a page's patch is a median 41% smaller than its HTML, both with Brotli. There is a small extra upfront cost in JavaScript, which later pages reuse.
 
 Patches require the Tags API on every page, and the patch format may change in a minor release. [Patch Protocol](../explanation/patch-protocol.md) covers forms, caching, and the cookie and proxy rules to check first.
 
@@ -92,7 +92,7 @@ test("stops at the stock limit", async () => {
 
 ## Shared Compiler
 
-Marko's build tools now share a new compiler API that analyzes each template once for both server and browser ([marko#4848](https://github.com/marko-js/marko/pull/4848)). `@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 all use it, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)).
+Marko's build tools now share a new compiler API that finds tags, tracks what each template depends on, and hands the generated files straight to the bundler ([marko#4848](https://github.com/marko-js/marko/pull/4848)). `@marko/vite` 7, `@marko/webpack` 11, `@marko/rollup` 5, and `@marko/jest` 7 all use it, bringing Marko 6 to webpack and Rollup ([vite#337](https://github.com/marko-js/vite/pull/337), [webpack#94](https://github.com/marko-js/webpack/pull/94), [rollup#39](https://github.com/marko-js/rollup/pull/39), [jest#29](https://github.com/marko-js/jest/pull/29)). Watch builds also pick up tags and style files as they are added.
 
 Marko Run 0.12 builds server and browser together, so custom server entries and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)). Tool authors can use the same [project](../reference/compiler-project.md) and [compiler](../reference/compiler.md) APIs.
 
@@ -102,7 +102,7 @@ Marko Run 0.12 builds server and browser together, so custom server entries and 
 
 - Marko 5 syntax in a Marko 6 template reports an error naming the replacement, covering tags such as `<while>` and `<include>`, `$` scriptlets, `<for>` arguments, and `on-click("save")` ([marko#4856](https://github.com/marko-js/marko/pull/4856), [marko#4857](https://github.com/marko-js/marko/pull/4857), [marko#4858](https://github.com/marko-js/marko/pull/4858), [marko#4859](https://github.com/marko-js/marko/pull/4859)).
 - Reading `input.renderBody`, which used to render nothing, now errors and points to `input.content` ([marko#4819](https://github.com/marko-js/marko/pull/4819)).
-- Vue's `@click` and `:title` shorthands suggest `onClick` and `title` ([marko#4861](https://github.com/marko-js/marko/pull/4861)).
+- Errors for Vue's `@click` and `:title` shorthands suggest `onClick` and `title` ([marko#4861](https://github.com/marko-js/marko/pull/4861)).
 
 ### Integrations
 
@@ -112,10 +112,10 @@ Marko Run 0.12 builds server and browser together, so custom server entries and 
 
 ### Performance
 
-- In a keyed [`<for>`](../reference/core-tag.md#for) that highlights a selected row, creating rows with nothing selected skips the selection work, and the first selection updates only the matching row ([marko#4833](https://github.com/marko-js/marko/pull/4833)).
-- Pages leave out data used only by a hidden `<if>` or empty `<for>` that the browser can never open ([marko#4832](https://github.com/marko-js/marko/pull/4832)).
+- A keyed [`<for>`](../reference/core-tag.md#for) that highlights a selected row skips selection work when creating rows with nothing selected, and updates only the matching row on the first selection ([marko#4833](https://github.com/marko-js/marko/pull/4833)).
+- Pages omit data used only by a hidden `<if>` or empty `<for>` that the browser can never open ([marko#4832](https://github.com/marko-js/marko/pull/4832)).
 - Attaching click handlers to 10,000 new elements takes 38.5% less CPU time in an isolated Chromium benchmark ([marko#4830](https://github.com/marko-js/marko/pull/4830)).
-- Builds look up tags by name in about half the time in apps with large component libraries ([marko#4877](https://github.com/marko-js/marko/pull/4877)).
+- Looking up tags by name during builds takes about half as long in apps with large component libraries ([marko#4877](https://github.com/marko-js/marko/pull/4877)).
 
 ### Coding Agents
 
@@ -138,7 +138,7 @@ Marko Run 0.12 builds server and browser together, so custom server entries and 
 
 ### Marko Run
 
-- A page that throws before sending now returns a 500 instead of closing the connection, which could cause browsers to resubmit a form ([run#355](https://github.com/marko-js/run/pull/355)).
+- A page that throws before sending a response now returns a 500 instead of closing the connection, which could cause browsers to resubmit a form ([run#355](https://github.com/marko-js/run/pull/355)).
 - The static adapter ignores query strings when following links, so `/users/1?tab=posts` writes `users/1.html` ([run#359](https://github.com/marko-js/run/pull/359)).
 - The dev server no longer hangs when the root layout is restored or many routes change at once, as in a `git checkout` ([run#361](https://github.com/marko-js/run/pull/361)).
 
@@ -168,20 +168,20 @@ Most of the new major versions require Marko 5.44 or 6.6 and Node 22.12 (Node 22
 - Remove the `linked` option, and run custom builds with `vite build --app`.
 - Options that depended on `isSsrBuild` or `build.ssr` move to `environments.ssr` and `environments.client`.
 - The Cloudflare adapter writes client files to `dist/public` instead of `dist/client`.
-- The static adapter no longer renders pages with a query string, so a page linked only from a URL such as `/posts?page=2` must be listed in its `urls`.
+- The static adapter no longer renders query-string URLs such as `/posts?page=2`, so any page linked only from one must be listed in the adapter's `urls` option.
 
 ### TypeScript
 
 - The new language tools require TypeScript 7.1.
-- Replace `@marko/ts-plugin` with the [content mapper](#typescript-7), and include `.marko-run/*` in Marko Run apps.
+- In `tsconfig.json`, replace `@marko/ts-plugin` with the [content mapper](#typescript-7) and add `.marko-run/*` to `include` for Marko Run apps.
 - Projects using tools that do not support TypeScript 7 yet, such as `typescript-eslint`, can keep [an older TypeScript version beside it](https://github.com/marko-js/language-server/tree/main/packages/type-check#installation).
-- `mtc` no longer supports `--watch` or sets options such as `skipLibCheck`.
-- TypeScript 7 does not read Yarn Plug'n'Play installs, so type checking those projects requires `nodeLinker: node-modules`.
-- Editors installing from Open VSX stay on version 3 of the extension for now.
+- `mtc` drops `--watch` and no longer sets options such as `skipLibCheck`.
+- TypeScript 7 does not support Yarn Plug'n'Play, so projects using it require `nodeLinker: node-modules` for type checking.
+- Editors using Open VSX stay on version 3 of the extension for now.
 
 ### Templates
 
-- A camelCase key in a native tag's `style` object, such as `backgroundColor`, never had an effect and is now a compile error, so write `"background-color"` ([marko#4820](https://github.com/marko-js/marko/pull/4820)).
+- In a native tag's `style` object, camelCase keys never had an effect and now cause a compile error, so use kebab-case such as `"background-color"` instead of `backgroundColor` ([marko#4820](https://github.com/marko-js/marko/pull/4820)).
 - A `marko-tag.json` whose `name` differs from its directory is an error, so rename the directory to match ([marko#4877](https://github.com/marko-js/marko/pull/4877)).
 
 ### Testing
@@ -194,7 +194,7 @@ The [webpack](https://github.com/marko-js/webpack#upgrading-from-version-10), [J
 
 ### Drafts and Actions
 
-With persisted pages out, the optimistic update tags [previewed in November](november-2026.md#drafts-and-actions) are next. An `<action>` now gives its pending state its own variable, and a `<draft>` restores what was typed if a request fails.
+With persisted pages out, the optimistic update tags [previewed in November](november-2026.md#drafts-and-actions) are next. An `<action>` now exposes its pending state as a separate variable, and a `<draft>` restores what was typed if a request fails.
 
 ```marko no-format
 <draft/note=input.draftNote/>
@@ -216,7 +216,7 @@ Thanks to everyone who built with Marko, filed an issue, or sent a pull request 
 
 ## Community
 
-[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and asked for prefetching, now on the list for 2027. [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). Reports from [andrewdowis](https://github.com/andrewdowis) and [caseycarroll](https://github.com/caseycarroll) led to this month's fixes for keyed content ([marko#4798](https://github.com/marko-js/marko/pull/4798)) and for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
+[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and asked for prefetching, now on the list for 2027. [kuitos](https://github.com/kuitos) tracked down inline scripts running too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). [andrewdowis](https://github.com/andrewdowis) and [caseycarroll](https://github.com/caseycarroll) reported issues that led to December's fixes for keyed-content removal ([marko#4798](https://github.com/marko-js/marko/pull/4798)) and type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
 
 ## Further Reading
 
