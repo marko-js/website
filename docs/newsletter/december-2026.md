@@ -174,7 +174,6 @@ Most of the new major versions require Marko 5.44 or 6.6 and Node 22.12 (Node 22
 - Projects using tools that do not support TypeScript 7 yet, such as `typescript-eslint`, can keep [an older TypeScript version beside it](https://github.com/marko-js/language-server/tree/main/packages/type-check#installation).
 - `mtc` drops `--watch` and no longer sets options such as `skipLibCheck`.
 - TypeScript 7 does not support Yarn Plug'n'Play, so projects using it require `nodeLinker: node-modules` for type checking.
-- Editors using Open VSX stay on version 3 of the extension for now.
 
 ### Templates
 
