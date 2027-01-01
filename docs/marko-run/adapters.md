@@ -57,7 +57,7 @@ npm exec marko-run build src/index.ts
 npm exec marko-run preview src/index.ts
 ```
 
-The CLI sets the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
+`dev` and `preview` set the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
 
 The **match middleware** instead attaches the matched route to `req.route`, and the **invoke middleware** runs that route to create the response. This is useful when other middleware needs to run between the two steps:
 
