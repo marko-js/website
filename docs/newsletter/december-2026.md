@@ -54,7 +54,7 @@ Patches require the Tags API on every page, and the patch format may change in a
 
 ## TypeScript 7
 
-TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` files directly ([language-server#682](https://github.com/marko-js/language-server/pull/682)). `tsc --runExternalCode` type checks templates alongside the rest of a project, and `.ts` files import them with their types. In VS Code, the TypeScript 7 extension provides hover, completion, and rename in templates. A project opts in from its `tsconfig.json`:
+TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` files directly ([language-server#682](https://github.com/marko-js/language-server/pull/682)). `tsc --runExternalCode` type checks templates alongside the rest of a project, and `.ts` files import them with their types. In VS Code, the TypeScript 7 extension provides hover, completion, and rename in templates. Projects opt in via `tsconfig.json`:
 
 ```json
 {
@@ -65,9 +65,9 @@ TypeScript 7.1 is stable, and `@marko/language-tools` 4 lets it read `.marko` fi
 }
 ```
 
-A full type check of markojs.com runs about 5x faster than with `mtc` 3.4 on TypeScript 6, using 60% less memory. Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). `mtc` remains for [building packages](../reference/typescript.md#building-packages) of tags.
+Listing `.module.css` also types [CSS modules](../reference/typescript.md#css-modules). A full type check of markojs.com runs about 5x faster and uses 60% less memory than with `mtc` 3.4 on TypeScript 6. `mtc` still handles [building packages](../reference/typescript.md#building-packages) of tags.
 
-The same config works with [tsrs](https://github.com/oxc-project/tsrs), the Rust port of TypeScript 7: running `tsrs --runExternalCode` checks templates too, and `mtc` uses tsrs when a project installs it.
+The same `tsconfig.json` works with [tsrs](https://github.com/oxc-project/tsrs), the Rust port of TypeScript 7. `tsrs --runExternalCode` type checks templates, and `mtc` prefers tsrs when both are installed.
 
 ## Vitest
 
