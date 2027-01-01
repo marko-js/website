@@ -86,11 +86,14 @@ The full path checking relies on [generated types](./typescript.md#generated-typ
 
 ## Embedding
 
-When more control is needed than an [adapter](./adapters.md) provides, the router can be imported directly and embedded in an existing server:
+When more control is needed than an [adapter](./adapters.md) provides, the router can be imported directly in an application's own [server entry](./cli.md#server-entry):
 
 ```ts
 import * as router from "@marko/run/router";
 ```
+
+> [!WARNING]
+> In development, a Node.js server must register the [Node adapter's](./adapters.md#node) `matchMiddleware()` ahead of any code that calls the functions below. It loads the router, and without it they throw. Production builds need nothing extra, and neither do platforms that call an exported request handler, such as Netlify Functions.
 
 ### `router.fetch`
 
@@ -123,11 +126,22 @@ express()
       next();
     }
   })
-  .listen(3000);
+  .listen(process.env.PORT);
 ```
 
 > [!TIP]
 > When targeting Node.js servers, the [Node adapter's middleware](./adapters.md#node) already performs this request and response conversion for Connect-style servers like Express.
+
+Platforms such as Netlify Functions instead call an exported request handler, which can return the response directly:
+
+```ts
+import * as router from "@marko/run/router";
+
+export default async (request, context) => {
+  const response = await router.fetch(request, context);
+  return response ?? new Response("Not Found", { status: 404 });
+};
+```
 
 ### `router.match`
 
@@ -176,7 +190,7 @@ express()
       next();
     }
   })
-  .listen(3000);
+  .listen(process.env.PORT);
 ```
 
 ## Next Steps
