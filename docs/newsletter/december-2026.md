@@ -206,10 +206,6 @@ Persisted pages come first in 2027, with plans for improved loading patterns suc
 
 Thanks to everyone who built with Marko, filed an issue, or sent a pull request in 2026. Best wishes for the year ahead.
 
-## Community
-
-[briancarbone](https://github.com/briancarbone) tried persisted pages before the release and shared feedback on how they load ([run#347](https://github.com/marko-js/run/issues/347)). [kuitos](https://github.com/kuitos) tracked down why inline scripts ran too early in `writable-dom`, and [IgorMinar](https://github.com/IgorMinar) noticed the fix had never reached npm. It is now out in 1.0.7 ([writable-dom#19](https://github.com/marko-js/writable-dom/pull/19)). A report from [caseycarroll](https://github.com/caseycarroll) led to December's fix for type checking templates from `node_modules` ([language-server#667](https://github.com/marko-js/language-server/pull/667)).
-
 ## Further Reading
 
 - [November 2026](november-2026.md)
