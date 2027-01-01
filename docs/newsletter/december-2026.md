@@ -145,7 +145,7 @@ Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next fo
 ### In Brief
 
 - Pages release the DOM nodes and data they resumed from, so removed content can be garbage collected ([marko#4837](https://github.com/marko-js/marko/pull/4837), [marko#4839](https://github.com/marko-js/marko/pull/4839)).
-- Event handlers and dynamic attributes on `<html>` and `<body>` work on server-rendered pages ([marko#4792](https://github.com/marko-js/marko/pull/4792)).
+- An event handler or dynamic attribute on `<html>` no longer throws an error in the browser on server-rendered pages ([marko#4792](https://github.com/marko-js/marko/pull/4792)).
 - A radio group keeps the checked option when its default changes ([marko#4849](https://github.com/marko-js/marko/pull/4849)).
 - CSS module class names stay the same across dev server restarts ([vite#335](https://github.com/marko-js/vite/pull/335)).
 - Vitest's watch mode picks up edits to child tags ([vite#332](https://github.com/marko-js/vite/pull/332)).
