@@ -58,6 +58,14 @@ npm exec marko-run build src/index.ts
 
 The CLI sets the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
 
+The `createPlatform` option adds to the [`platform`](./runtime.md#context) that routes receive:
+
+```ts
+routerMiddleware({
+  createPlatform: (platform) => ({ ...platform, startedAt }),
+});
+```
+
 The **match middleware** instead attaches the matched route onto the request object, and the **invoke middleware** responds with it. This is useful when other middleware needs to run between finding a match and invoking the route:
 
 ```ts

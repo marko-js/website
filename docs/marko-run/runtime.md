@@ -86,16 +86,11 @@ The full path checking relies on [generated types](./typescript.md#generated-typ
 
 ## Embedding
 
-When more control is needed than an [adapter](./adapters.md) provides, the router can be imported directly and embedded in an existing server:
+A Node.js server such as Express mounts an application's routes with the [Node adapter's middleware](./adapters.md#node). For platforms that call a handler instead, such as Netlify Functions, the router can be imported directly and embedded in an application's own [server entry](./cli.md#server-entry):
 
 ```ts
 import * as router from "@marko/run/router";
 ```
-
-> [!TIP]
-> When targeting Node.js servers, the [Node adapter's middleware](./adapters.md#node) already converts requests and responses for Connect-style servers like Express.
-
-A Node.js server that calls the router itself mounts the Node adapter's `importRouterMiddleware` first. In development, this middleware loads the router and serves the application's browser files. In production, it passes every request through.
 
 ### `router.fetch`
 
@@ -110,29 +105,15 @@ This asynchronous function takes a [WHATWG `Request`](https://developer.mozilla.
 - a `404` status response if no route matches the requested path
 - a `500` status response if an uncaught error occurs
 
-Express example:
+Netlify example:
 
 ```ts
-import path from "node:path";
-import express from "express";
 import * as router from "@marko/run/router";
-import { importRouterMiddleware } from "@marko/run-adapter-node/middleware";
 
-express()
-  .use(express.static(path.join(import.meta.dirname, "public")))
-  .use(importRouterMiddleware())
-  .use(async (req, res, next) => {
-    const request = createWHATWGRequest(req); // code to create a WHATWG Request from `req`
-
-    const response = await router.fetch(request, { req, res });
-
-    if (response) {
-      applyResponse(response, res); // code to apply a WHATWG Response to `res`
-    } else {
-      next();
-    }
-  })
-  .listen(process.env.PORT);
+export default async (request, context) => {
+  const response = await router.fetch(request, context);
+  return response ?? new Response("Not Found", { status: 404 });
+};
 ```
 
 ### `router.match`
@@ -153,40 +134,20 @@ function invoke(
 ): Promise<Response | void>;
 ```
 
-This asynchronous function takes a route object returned by [`router.match`](#routermatch), along with the request and platform data. It produces a response in the same way [`router.fetch`](#routerfetch) does. Together, `match` and `invoke` split `fetch` into its two steps so that other middleware can run in between:
+This asynchronous function takes a route object returned by [`router.match`](#routermatch), along with the request and platform data. It produces a response in the same way [`router.fetch`](#routerfetch) does. Together, `match` and `invoke` split `fetch` into its two steps so that other code can run in between:
 
 ```ts
-import path from "node:path";
-import express from "express";
 import * as router from "@marko/run/router";
-import { importRouterMiddleware } from "@marko/run-adapter-node/middleware";
 
-express()
-  .use(express.static(path.join(import.meta.dirname, "public")))
-  .use(importRouterMiddleware())
-  .use((req, res, next) => {
-    res.locals.match = router.match(req.method, req.path);
-    next();
-  })
+export default async (request, context) => {
+  const { pathname } = new URL(request.url);
+  const match = router.match(request.method, pathname);
 
-  // ...other middleware which can check `res.locals.match`
+  // ...other code which can check `match`
 
-  .use(async (req, res, next) => {
-    if (!res.locals.match) {
-      next();
-      return;
-    }
-
-    const request = createWHATWGRequest(req); // code to create a WHATWG Request from `req`
-    const response = await router.invoke(res.locals.match, request, { req, res });
-
-    if (response) {
-      applyResponse(response, res); // code to apply a WHATWG Response to `res`
-    } else {
-      next();
-    }
-  })
-  .listen(process.env.PORT);
+  const response = match && (await router.invoke(match, request, context));
+  return response ?? new Response("Not Found", { status: 404 });
+};
 ```
 
 ## Next Steps
