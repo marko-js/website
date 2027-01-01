@@ -52,9 +52,9 @@ express()
 The path of this file is passed to each [CLI command](./cli.md#server-entry):
 
 ```sh
-npm exec marko-run dev src/index.ts
-npm exec marko-run build src/index.ts
-npm exec marko-run preview src/index.ts
+marko-run dev src/index.ts
+marko-run build src/index.ts
+marko-run preview src/index.ts
 ```
 
 `dev` and `preview` set the `PORT` env variable to the port the server should listen on. The build writes the server to `dist` and the browser files to `dist/public`, which the static middleware above serves in production.
