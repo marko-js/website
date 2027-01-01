@@ -98,7 +98,7 @@ test("stops at the stock limit", async () => {
 
 Editors, linters, and other tools can resolve tags and tag libraries through the [project API](../reference/compiler-project.md) without loading the full compiler, as Marko's language tools now do ([language-server#682](https://github.com/marko-js/language-server/pull/682)). The [compiler](../reference/compiler.md) also works in browsers without bundler config or Node shims, which is how the [playground](/playground) runs it ([website#336](https://github.com/marko-js/website/pull/336)).
 
-Marko Run 0.12 builds server and browser together, so custom server entries and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)).
+Marko Run 0.12 builds server and browser together, so custom [server entries](../marko-run/cli.md#server-entry) and Vite environments work without extra config ([run#346](https://github.com/marko-js/run/pull/346)).
 
 Storybook 11 works with Marko through Vite or webpack, and its newer CSF Next format types each story from the component's `Input` ([storybook#17](https://github.com/marko-js/storybook/pull/17), [storybook#12](https://github.com/marko-js/storybook/pull/12)). On the server, `@marko/fastify` 2 adds Marko 6 and supports Fastify 5 and 6 ([fastify#10](https://github.com/marko-js/fastify/pull/10)).
 
