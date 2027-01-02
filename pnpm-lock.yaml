@@ -226,8 +226,8 @@ importers:
         specifier: ^0.3.11
         version: 0.3.11
       '@marko/compiler':
-        specifier: ^5.49.0
-        version: 5.49.0
+        specifier: ^5.49.1
+        version: 5.49.1
       '@marko/language-tools':
         specifier: ^4.0.1
         version: 4.0.1
@@ -812,8 +812,8 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@marko/compiler@5.49.0':
-    resolution: {integrity: sha512-4KcRpFJx0yVEIpJRDx2G6lwCF1o2k1lEhXlP+kQnIMEzzP1qhB+gj0iJxERpkN90lhxm7rlz28U9HL+TqISqqw==}
+  '@marko/compiler@5.49.1':
+    resolution: {integrity: sha512-LmNhnt5MXjlXLcvYZZ5CDjk6jVcBxHNwi41YsGjzDhBEJnVT02AK+bNKpdzJlgBknBjja7EKU/KV2hGTryHQLQ==}
     engines: {node: '>=22.12.0'}
 
   '@marko/language-tools@4.0.1':
@@ -3622,18 +3622,18 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@marko/compiler@5.49.0':
+  '@marko/compiler@5.49.1':
     dependencies:
       htmljs-parser: 5.23.0
       jsesc: 3.1.0
       kleur: 4.1.5
       magic-string: 1.5.4
-      resolve-sync: 1.3.0
+      resolve-sync: 2.0.0
       resolve.exports: 2.0.4
 
   '@marko/language-tools@4.0.1':
     dependencies:
-      '@marko/compiler': 5.49.0
+      '@marko/compiler': 5.49.1
       htmljs-parser: 5.23.0
       relative-import-path: 1.0.1
 
@@ -3649,8 +3649,8 @@ snapshots:
 
   '@marko/run@0.12.5(@types/node@26.6.12)(marko@6.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(supports-color@8.1.1)(terser@5.51.4)':
     dependencies:
-      '@marko/compiler': 5.49.0
-      '@marko/vite': 7.1.0(@marko/compiler@5.49.0)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))
+      '@marko/compiler': 5.49.1
+      '@marko/vite': 7.1.0(@marko/compiler@5.49.1)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))
       '@remix-run/form-data-parser': 0.17.7
       '@standard-schema/spec': 1.1.0
       browserslist: 4.30.0
@@ -3682,10 +3682,10 @@ snapshots:
       - tsx
       - yaml
 
-  '@marko/vite@7.1.0(@marko/compiler@5.49.0)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))':
+  '@marko/vite@7.1.0(@marko/compiler@5.49.1)(vite@8.4.6(@types/node@26.6.12)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4))':
     dependencies:
       '@chialab/estransform': 0.20.1
-      '@marko/compiler': 5.49.0
+      '@marko/compiler': 5.49.1
       domhandler: 6.0.1
       fast-glob: 3.3.3
       htmljs-parser: 5.23.0
@@ -4729,7 +4729,7 @@ snapshots:
 
   marko@6.7.0:
     dependencies:
-      '@marko/compiler': 5.49.0
+      '@marko/compiler': 5.49.1
       csstype: 3.2.4
       fastest-levenshtein: 1.0.16
       magic-string: 1.5.4

@@ -39,7 +39,7 @@
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@jridgewell/source-map": "^0.3.11",
-    "@marko/compiler": "^5.49.0",
+    "@marko/compiler": "^5.49.1",
     "@marko/language-tools": "^4.0.1",
     "@marko/run": "^0.12.5",
     "@marko/run-adapter-static": "^3.0.1",
